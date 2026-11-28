@@ -198,7 +198,8 @@ def gh_ensure_repo(owner, repo, token):
 def gh_release(owner, repo, token, rel):
     base = "https://api.github.com/repos/%s/%s" % (owner, repo)
     st, body = http("GET", base + "/releases/tags/" + rel["tag"], token)
-    if st != 200:
+    found = (st == 200 and isinstance(body, dict) and body.get("id"))
+    if not found:
         st, body = http("POST", base + "/releases", token,
                         data={"tag_name": rel["tag"], "name": rel["name"],
                               "body": rel["body"], "draft": False, "prerelease": False})
@@ -261,7 +262,8 @@ def gitee_ensure_repo(owner, repo, token):
 def gitee_release(owner, repo, token, rel):
     base = "/repos/%s/%s" % (owner, repo)
     st, body = gitee_api("GET", base + "/releases/tags/" + rel["tag"], token)
-    if st != 200:
+    found = (st == 200 and isinstance(body, dict) and body.get("id"))
+    if not found:
         st, body = gitee_api("POST", base + "/releases", token,
                              data={"tag_name": rel["tag"], "name": rel["name"],
                                    "body": rel["body"], "target_commitish": "main",
