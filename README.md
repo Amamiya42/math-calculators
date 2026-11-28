@@ -33,6 +33,9 @@
 | Android 7.0+ | `线代计算器-android.apk` | `微积分计算器-android.apk` |
 | 任意系统（单文件网页） | `线代计算器-web.html` | `微积分计算器-web.html` |
 
+Release 里的文件名在两个平台略有差别：Gitee 保留中文名，GitHub 会把非 ASCII 字符抹掉，所以 GitHub 上是
+`linalg-*` 与 `calculus-*`（例如 `linalg-android.apk`、`calculus-windows-x64.exe`），内容完全一样。
+
 网页版双击就能打开，不需要安装、不需要联网，手机浏览器也能用——给 macOS / Linux / 其他平台的替代方案就是它。
 
 ## 目录结构
