@@ -124,8 +124,11 @@ def http(method, url, token=None, data=None, headers=None, raw=None, timeout=600
     req = urllib.request.Request(url, data=body, method=method, headers=hdrs)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            text = r.read().decode("utf-8", "replace")
-            return r.status, (json.loads(text) if text.strip().startswith(("{", "[")) else text)
+            text = r.read().decode("utf-8", "replace").strip()
+            try:
+                return r.status, (json.loads(text) if text else None)
+            except Exception:
+                return r.status, text
     except urllib.error.HTTPError as e:
         text = e.read().decode("utf-8", "replace")
         try:
@@ -166,8 +169,9 @@ def push_github(owner, repo, token):
 
 
 def push_gitee(owner, repo, token):
-    url = "https://%s:%s@gitee.com/%s/%s.git" % (
-        urllib.parse.quote(owner), urllib.parse.quote(token), owner, repo)
+    # Gitee 的 HTTPS 推送要求用户名写 oauth2，密码用令牌
+    url = "https://oauth2:%s@gitee.com/%s/%s.git" % (
+        urllib.parse.quote(token), owner, repo)
     run(["git", "remote", "remove", "origin"], check=False)
     run(["git", "remote", "add", "origin", url])
     print("推送到 Gitee ...")
@@ -203,6 +207,8 @@ def gh_release(owner, repo, token, rel):
         print("已创建 Release " + rel["tag"])
     else:
         print("Release " + rel["tag"] + " 已存在")
+    if not isinstance(body, dict) or "id" not in body:
+        raise SystemExit("Release 响应异常：%s" % body)
     rel_id = body["id"]
 
     st, assets = http("GET", base + "/releases/%d/assets" % rel_id, token)
@@ -265,6 +271,8 @@ def gitee_release(owner, repo, token, rel):
         print("已创建 Release " + rel["tag"])
     else:
         print("Release " + rel["tag"] + " 已存在")
+    if not isinstance(body, dict) or "id" not in body:
+        raise SystemExit("Release 响应异常：%s" % body)
     rel_id = body["id"]
 
     st, data = gitee_api("GET", base + "/releases/%d/attach_files" % rel_id, token)
