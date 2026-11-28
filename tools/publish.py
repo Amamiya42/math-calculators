@@ -55,7 +55,7 @@ RELEASES = [
     },
     {
         "tag": "calculus-v1.1",
-        "name": "微积分计算器 v1.0",
+        "name": "微积分计算器 v1.1",
         "body": "求导、不定/定积分、反常积分（含敛散性判定）、极限、泰勒展开、"
                 "化简/展开/因式分解/数值求根、函数图像；LaTeX 输入；深色模式跟随系统。",
         "assets": [
@@ -195,6 +195,12 @@ def gh_ensure_repo(owner, repo, token):
         raise SystemExit("创建仓库失败：%s %s" % (st, body))
 
 
+def gh_asset_name(name):
+    """GitHub 会把 asset 名里的非 ASCII 字符抹掉，所以这里换成纯英文名。"""
+    out = name.replace("线代计算器", "linalg").replace("微积分计算器", "calculus")
+    return "".join(ch for ch in out if ord(ch) < 128)
+
+
 def gh_release(owner, repo, token, rel):
     base = "https://api.github.com/repos/%s/%s" % (owner, repo)
     st, body = http("GET", base + "/releases/tags/" + rel["tag"], token)
@@ -219,16 +225,17 @@ def gh_release(owner, repo, token, rel):
         if not path:
             print("  [缺] " + name)
             continue
-        if name in have:
-            print("  已存在，跳过：" + name)
+        up_name = gh_asset_name(name)
+        if up_name in have:
+            print("  已存在，跳过：" + up_name)
             continue
         with open(path, "rb") as f:
             raw = f.read()
-        ctype = mimetypes.guess_type(name)[0] or "application/octet-stream"
+        ctype = mimetypes.guess_type(up_name)[0] or "application/octet-stream"
         url = ("https://uploads.github.com/repos/%s/%s/releases/%d/assets?name=%s"
-               % (owner, repo, rel_id, urllib.parse.quote(name)))
+               % (owner, repo, rel_id, urllib.parse.quote(up_name)))
         st, _ = http("POST", url, token, raw=raw, headers={"Content-Type": ctype})
-        print("  上传 %s → %s" % (name, "OK" if st in (200, 201) else str(st)))
+        print("  上传 %s → %s" % (up_name, "OK" if st in (200, 201) else str(st)))
 
 
 # ---------------------------------------------------------------- Gitee
