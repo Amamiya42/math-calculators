@@ -17,7 +17,7 @@
 
 | 版本 | 适用 | 获取方式 |
 | --- | --- | --- |
-| **网页版（最通用）** | 任意系统、任意浏览器，Windows / macOS / Linux / 手机都能开 | [`../../linalg/web/线代计算器.html`](../../linalg/web/线代计算器.html)，双击即用，无需安装、无需联网 |
+| **网页版（最通用）** | 任意系统、任意浏览器，Windows / macOS / Linux / 手机都能开 | [`web/线代计算器.html`](web/线代计算器.html)，双击即用，无需安装、无需联网 |
 | **Windows 桌面版** | Windows 10/11，免安装 | Releases 里的 `线代计算器-windows-x64.exe` |
 | **Android 版** | Android 7.0（API 24）及以上 | Releases 里的 `线代计算器-android.apk` |
 
@@ -61,7 +61,7 @@
 
 ### 网页版
 
-双击 `../../linalg/web/线代计算器.html` 就能用。想要在线版可以把它丢到任意静态托管（GitHub Pages / Gitee Pages 都行）。
+双击 `web/线代计算器.html` 就能用。想要在线版可以把它丢到任意静态托管（GitHub Pages / Gitee Pages 都行）。
 
 ### Windows
 
