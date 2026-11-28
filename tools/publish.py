@@ -69,11 +69,24 @@ RELEASES = [
 
 # ---------------------------------------------------------------- 小工具
 
+SECRETS = []
+
+
+def scrub(text):
+    """把输出里可能出现的令牌替换成星号。"""
+    if not text:
+        return text
+    for sec in SECRETS:
+        if sec and len(sec) >= 8:
+            text = text.replace(sec, sec[:4] + "***" + sec[-2:])
+    return text
+
+
 def run(args, check=True):
     p = subprocess.run(args, cwd=ROOT, text=True,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if check and p.returncode != 0:
-        print(p.stdout.strip()[-800:])
+        print(scrub(p.stdout.strip()[-800:]))
         raise SystemExit("命令失败：%s" % " ".join(args))
     return p
 
@@ -81,11 +94,15 @@ def run(args, check=True):
 def read_token(env_name, file_name):
     v = os.environ.get(env_name, "").strip()
     if v:
+        SECRETS.append(v)
         return v
     path = os.path.join(HOME, file_name)
     if os.path.exists(path):
-        with open(path, "r", encoding="utf-8") as f:
-            return f.read().strip()
+        # utf-8-sig：记事本另存时可能带 BOM
+        with open(path, "r", encoding="utf-8-sig") as f:
+            tok = f.read().strip().lstrip("\ufeff").strip()
+        SECRETS.append(tok)
+        return tok
     return ""
 
 
@@ -139,7 +156,7 @@ def push_github(owner, repo, token):
         run(["git", "remote", "remove", "origin"], check=False)
         run(["git", "remote", "add", "origin", url])
         print("推送到 GitHub ...")
-        print(run(["git", "push", "-u", "origin", "main", "--force"], check=False).stdout.strip()[-300:])
+        print(scrub(run(["git", "push", "-u", "origin", "main", "--force"], check=False).stdout.strip()[-300:]))
     finally:
         run(["git", "remote", "set-url", "origin",
              "https://github.com/%s/%s.git" % (owner, repo)], check=False)
@@ -154,7 +171,7 @@ def push_gitee(owner, repo, token):
     run(["git", "remote", "remove", "origin"], check=False)
     run(["git", "remote", "add", "origin", url])
     print("推送到 Gitee ...")
-    print(run(["git", "push", "-u", "origin", "main", "--force"], check=False).stdout.strip()[-300:])
+    print(scrub(run(["git", "push", "-u", "origin", "main", "--force"], check=False).stdout.strip()[-300:]))
     run(["git", "remote", "set-url", "origin",
          "https://gitee.com/%s/%s.git" % (owner, repo)], check=False)
 
