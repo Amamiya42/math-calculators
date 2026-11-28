@@ -612,7 +612,16 @@
       case 'abs':
         return absF(simp(e.arg));
       case 'fn':
-        return fnF(e.name, simp(e.arg));
+        var argS = simp(e.arg);
+        if (e.name !== undefined && (e.name === 'sin' || e.name === 'cos' || e.name === 'tan' || e.name === 'cot')) {
+          var pm = piMultiple(argS);
+          if (pm !== null) {
+            var tr = trigExact(e.name, pm);
+            if (tr !== null) return tr;
+          }
+        }
+        if (e.name === 'ln' && isEConst(argS)) return NUM1;
+        return fnF(e.name, argS);
       case 'pow':
         return pow_(simp(e.base), simp(e.exp));
       case 'add':
@@ -4081,8 +4090,10 @@
       }
     }
     s = simp(s);
-    if (isNum(s)) return { ok: true, value: s.v };
-    return { ok: false };
+    // 只剩常数（表达式本身不含变量）就认为拿到了精确值，可能是 √3/2、cos(1/2)、e 这样的结构
+    if (collectVars(s).length > 0) return { ok: false };
+    if (isNum(s)) return { ok: true, value: s.v, expr: s, isNum: true };
+    return { ok: true, expr: s, isNum: false };
   }
 
   function sample(e, xmin, xmax, n, varName) {

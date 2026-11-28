@@ -1328,25 +1328,26 @@ class MainWindow(QWidget):
                 point_expr = C.parse(point, var)
                 d = C.derivative(e, var, 1)
                 val = C.evaluate(d, {var: float(C.evaluate(point_expr, {}))})
-                exact = None
+                ex = None
                 try:
-                    exact = C.evaluate_exact(d, {var: point_expr})
+                    ex = C.exact_at(d, {var: point_expr})
                 except Exception:
-                    exact = None
-                fr = "f'(%s)" % point
-                self.result.begin("在 x = %s 处的导数值" % point,
+                    ex = None
+                pt_txt = C.pretty(point_expr)
+                fr = "f'(%s)" % pt_txt
+                self.result.begin("在 x = %s 处的导数值" % pt_txt,
                                   "先求导，再把 %s 代进去" % var)
-                if exact is not None:
-                    frac_txt = C.pretty(C.num(exact))
-                    self.result.add_math("%s = %s" % (fr, frac_txt))
-                    if exact.denominator != 1:
-                        self.result.add_caption(
-                            "小数形式约为 %s。" % (("%.6f" % float(exact)).rstrip("0").rstrip(".")))
+                dec = ("%.6f" % val).rstrip("0").rstrip(".")
+                if ex is not None:
+                    self.result.add_math("%s = %s" % (fr, C.pretty(ex)))
+                    is_frac = (C.is_num(ex) and ex.val.denominator != 1) or (not C.is_num(ex))
+                    if is_frac:
+                        self.result.add_caption("小数形式约为 %s。" % dec)
                 else:
-                    self.result.add_math("%s ≈ %s" % (fr, ("%.6f" % val).rstrip("0").rstrip(".")))
-                self.result.add_note("导数值就是那一点切线的斜率；能写成有理数时就给精确分数。")
+                    self.result.add_math("%s ≈ %s" % (fr, dec))
+                self.result.add_note("导数值就是那一点切线的斜率；能写成精确值（分数、根式、π、e 等）就不换成小数。")
                 self.result.finish()
-                self._status("已计算：在 %s 处的导数值" % point)
+                self._status("已计算：在 %s 处的导数值" % pt_txt)
                 self._plot_with(e, var)
             elif op == "int":
                 r = C.integrate(e, var)

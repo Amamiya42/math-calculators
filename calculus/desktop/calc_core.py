@@ -1259,10 +1259,10 @@ def evaluate(e: Expr, values: dict) -> float:
     return _ev(e, values)
 
 
-def evaluate_exact(e: Expr, values: dict):
-    """把变量按精确有理数代入并化简；能化成有理数就返回 Fraction，否则返回 None。
+def exact_at(e: Expr, values: dict):
+    """把变量按精确值代入并化简，返回常数表达式（含 π、e、√、sin(1/2) 这类）。
 
-    只做符号代入 + 化简，不碰浮点，所以 x^3 在 1/2 处会给出 1/8 而不是 0.125。
+    代不进去（还剩变量）或化不出来时返回 None。不经过浮点，所以 cos(π/6) 得到 √3/2。
     """
     s = e
     for name, v in values.items():
@@ -1281,7 +1281,15 @@ def evaluate_exact(e: Expr, values: dict):
         s = simplify(s)
     except Exception:
         return None
-    if is_num(s):
+    if _var_names(s):
+        return None
+    return s
+
+
+def evaluate_exact(e: Expr, values: dict):
+    """exact_at 的有理数版本：能化成 Fraction 就返回 Fraction，否则 None。"""
+    s = exact_at(e, values)
+    if s is not None and is_num(s):
         return s.val
     return None
 
