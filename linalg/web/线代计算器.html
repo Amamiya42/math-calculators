@@ -1,0 +1,5145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#F3F1EB">
+<title>线代计算器</title>
+<style>
+:root {
+  --bg: #f3f1eb;
+  --card: #ffffff;
+  --line: #e7e1d6;
+  --ink: #1e1c18;
+  --ink-soft: #7c7567;
+  --ink-faint: #9a9384;
+  --accent: #1f6f5c;
+  --accent-soft: #eef4f1;
+  --danger: #a33a2c;
+  --surface: #ffffff;
+  --btn-quiet: #fbf9f5;
+  --seg: #f5f2ec;
+  --field-line: #d8d0c2;
+  --field: #fcfbf7;
+  --input-bg: #ffffff;
+  --cell: #fdfcf9;
+  --bracket: #2f2b24;
+  --accent-line: #cfe0da;
+  --note-bg: #f5f8f6;
+  --note-ink: #2b423b;
+  --warn-bg: #fdf4f2;
+  --warn-ink: #7b2a20;
+  --pre-bg: #faf8f3;
+  --pre-ink: #3b372e;
+  --modal-ink: #3d392f;
+  --overlay: rgba(30, 26, 20, .38);
+  --toast-bg: rgba(30, 28, 24, .92);
+  --toast-ink: #ffffff;
+  --on-accent: #ffffff;
+  --shadow-card: 0 2px 10px rgba(60, 48, 30, .05);
+  --shadow-seg: 0 1px 4px rgba(60, 48, 30, .08);
+  --radius: 16px;
+  --serif: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", "STSong", serif;
+  --sans: -apple-system, "Noto Sans CJK SC", "Helvetica Neue", Roboto, "Microsoft YaHei", sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Mono", Consolas, "Noto Sans Mono", monospace;
+  color-scheme: light;
+}
+
+/* 深色：data-theme="dark" 显式选择 */
+:root[data-theme="dark"] {
+  --bg: #141412;
+  --card: #1d1c19;
+  --line: #302d27;
+  --ink: #ece7dc;
+  --ink-soft: #b6ad9c;
+  --ink-faint: #958c7b;
+  --accent: #57bd9f;
+  --accent-soft: #1a2c26;
+  --danger: #e07c6e;
+  --surface: #24221e;
+  --btn-quiet: #201f1b;
+  --seg: #191815;
+  --field-line: #4a453b;
+  --field: #1a1916;
+  --input-bg: #1a1916;
+  --cell: #1b1a17;
+  --bracket: #9e9583;
+  --accent-line: #2f5a4d;
+  --note-bg: #17251f;
+  --note-ink: #a9d8c8;
+  --warn-bg: #2c1a17;
+  --warn-ink: #f0b2a6;
+  --pre-bg: #181714;
+  --pre-ink: #cfc7b7;
+  --modal-ink: #d8d1c3;
+  --overlay: rgba(0, 0, 0, .62);
+  --toast-bg: rgba(58, 54, 46, .96);
+  --toast-ink: #f4efe4;
+  --on-accent: #0d1a15;
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, .38);
+  --shadow-seg: 0 1px 4px rgba(0, 0, 0, .4);
+  color-scheme: dark;
+}
+
+/* 深色：跟随系统（auto 或 JS 尚未写入 data-theme 时） */
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"],
+  :root:not([data-theme]) {
+    --bg: #141412;
+    --card: #1d1c19;
+    --line: #302d27;
+    --ink: #ece7dc;
+    --ink-soft: #b6ad9c;
+    --ink-faint: #958c7b;
+    --accent: #57bd9f;
+    --accent-soft: #1a2c26;
+    --danger: #e07c6e;
+    --surface: #24221e;
+    --btn-quiet: #201f1b;
+    --seg: #191815;
+    --field-line: #4a453b;
+    --field: #1a1916;
+    --input-bg: #1a1916;
+    --cell: #1b1a17;
+    --bracket: #9e9583;
+    --accent-line: #2f5a4d;
+    --note-bg: #17251f;
+    --note-ink: #a9d8c8;
+    --warn-bg: #2c1a17;
+    --warn-ink: #f0b2a6;
+    --pre-bg: #181714;
+    --pre-ink: #cfc7b7;
+    --modal-ink: #d8d1c3;
+    --overlay: rgba(0, 0, 0, .62);
+    --toast-bg: rgba(58, 54, 46, .96);
+    --toast-ink: #f4efe4;
+    --on-accent: #0d1a15;
+    --shadow-card: 0 2px 10px rgba(0, 0, 0, .38);
+    --shadow-seg: 0 1px 4px rgba(0, 0, 0, .4);
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+
+body { padding-bottom: 28px; }
+
+#app { max-width: 720px; margin: 0 auto; padding: 0 12px; }
+
+.topbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 18px 4px 12px;
+}
+
+.brand h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.brand p {
+  margin: 4px 0 0;
+  font-size: 10.5px;
+  letter-spacing: 1.6px;
+  color: var(--ink-faint);
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.icon-btn {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.theme-btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: .5px;
+  white-space: nowrap;
+}
+
+.theme-btn:active { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent); }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 14px 16px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow-card);
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.card-head h2 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: .6px;
+}
+
+.badge {
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.head-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+.ghost-btn {
+  border: 1px solid var(--line);
+  background: var(--btn-quiet);
+  color: var(--ink-soft);
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+
+.seg {
+  display: flex;
+  background: var(--seg);
+  border-radius: 12px;
+  padding: 3px;
+  margin-bottom: 10px;
+}
+
+.seg-btn {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  padding: 8px 4px;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+  border-radius: 9px;
+  font-family: var(--sans);
+}
+
+.seg-btn.active {
+  background: var(--surface);
+  color: var(--accent);
+  font-weight: 700;
+  box-shadow: var(--shadow-seg);
+}
+
+.quick { display: flex; gap: 8px; }
+
+.quick input {
+  flex: 1;
+  min-width: 0;
+  border: 1px dashed var(--field-line);
+  background: var(--field);
+  border-radius: 10px;
+  padding: 10px 11px;
+  font-family: var(--mono);
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.quick input:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+
+.small-btn {
+  border: 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 10px;
+  padding: 0 16px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.quick-hint, .tiny, .footer {
+  margin: 7px 2px 0;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  line-height: 1.45;
+}
+
+.quick-hint.err { color: var(--danger); }
+.quick-hint.ok { color: var(--accent); }
+
+.sizerow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 12px 2px 8px;
+}
+
+.size { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-soft); }
+.size b { min-width: 14px; text-align: center; color: var(--ink); font-size: 13.5px; }
+
+.step {
+  width: 28px; height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--btn-quiet);
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.size-hint { margin-left: auto; font-size: 11.5px; color: var(--ink-faint); }
+
+.grid-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+.grid {
+  display: grid;
+  gap: 7px;
+  justify-content: start;
+  padding: 4px 2px 6px;
+}
+
+.grid.bracket {
+  border-left: 2px solid var(--bracket);
+  border-right: 2px solid var(--bracket);
+  border-radius: 3px;
+  padding: 6px 10px;
+}
+
+.cell {
+  width: 46px; height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--cell);
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--ink);
+  padding: 0 2px;
+}
+
+.cell:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+.cell.filled { background: var(--surface); }
+
+#ops { display: flex; flex-direction: column; gap: 12px; }
+
+.op-group h4 {
+  margin: 0 0 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .5px;
+  color: var(--ink-faint);
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.chip {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 11px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  font-family: var(--sans);
+  min-height: 42px;
+}
+
+.chip:active { background: var(--accent-soft); border-color: var(--accent-line); }
+
+.krow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.krow input {
+  width: 62px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-family: var(--mono);
+  font-size: 13.5px;
+  text-align: center;
+  color: var(--ink);
+  background: var(--input-bg);
+}
+
+.switch { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-soft); }
+.switch input { width: 15px; height: 15px; accent-color: var(--accent); }
+
+.result { min-height: 120px; }
+
+.empty {
+  text-align: center;
+  padding: 18px 8px 20px;
+}
+
+.empty .lam {
+  width: 62px; height: 62px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--serif);
+  font-size: 30px;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.empty h3 { margin: 0 0 6px; font-size: 17px; }
+.empty p { margin: 0; font-size: 12.5px; color: var(--ink-faint); }
+
+.r-title {
+  margin: 2px 0 2px;
+  font-size: 18px;
+  font-weight: 700;
+  font-family: var(--serif);
+}
+
+.r-sub { margin: 0 0 10px; font-size: 11.5px; color: var(--ink-faint); }
+
+.matrix-box { margin: 8px 0 12px; overflow-x: auto; }
+
+.matrix {
+  display: inline-block;
+  border-left: 2px solid var(--bracket);
+  border-right: 2px solid var(--bracket);
+  border-radius: 3px;
+  padding: 6px 9px;
+  font-family: var(--mono);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.matrix .mrow { display: flex; }
+
+.matrix .mdiv {
+  width: 0;
+  border-left: 1px dashed var(--ink-faint);
+  margin: 0 7px;
+  align-self: stretch;
+}
+
+.matrix .mcell {
+  min-width: 44px;
+  padding: 3px 7px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.note {
+  border-left: 3px solid var(--accent);
+  background: var(--note-bg);
+  border-radius: 4px 10px 10px 4px;
+  padding: 9px 11px;
+  font-size: 12.5px;
+  color: var(--note-ink);
+  margin: 9px 0;
+  line-height: 1.55;
+}
+
+.note.warn { border-left-color: var(--danger); background: var(--warn-bg); color: var(--warn-ink); }
+
+.scalar {
+  font-family: var(--serif);
+  font-size: 27px;
+  font-weight: 600;
+  margin: 2px 0 10px;
+  letter-spacing: .5px;
+}
+
+.label { font-size: 11.5px; color: var(--ink-soft); margin: 10px 0 0; }
+
+details.steps { margin-top: 10px; }
+
+details.steps summary {
+  font-size: 12.5px;
+  color: var(--accent);
+  padding: 6px 0;
+}
+
+pre.steps-body {
+  margin: 6px 0 0;
+  background: var(--pre-bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.75;
+  color: var(--pre-ink);
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.modal {
+  position: fixed; inset: 0;
+  background: var(--overlay);
+  display: flex; align-items: flex-end;
+  z-index: 20;
+  padding: 12px;
+}
+
+.modal[hidden] { display: none; }
+
+.modal-card {
+  background: var(--surface);
+  border-radius: 18px 18px 14px 14px;
+  padding: 18px 16px 16px;
+  width: 100%;
+  max-height: 86vh;
+  overflow-y: auto;
+}
+
+.modal-card h3 { margin: 14px 0 6px; font-size: 14.5px; }
+.modal-card h3:first-child { margin-top: 0; }
+.modal-card p, .modal-card li { font-size: 13px; color: var(--modal-ink); line-height: 1.65; }
+.help-list { padding-left: 20px; margin: 6px 0; }
+.help-list li { margin-bottom: 6px; }
+.modal-card code {
+  font-family: var(--mono);
+  font-size: 12px;
+  background: var(--seg);
+  border-radius: 5px;
+  padding: 1px 5px;
+}
+
+.primary-btn {
+  margin-top: 16px;
+  width: 100%;
+  border: 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 12px;
+  padding: 13px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 32px;
+  transform: translateX(-50%);
+  background: var(--toast-bg);
+  color: var(--toast-ink);
+  font-size: 13px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  z-index: 30;
+  max-width: 86vw;
+}
+
+.toast[hidden] { display: none; }
+
+@media (min-width: 560px) {
+  .cell { width: 52px; }
+  .brand h1 { font-size: 28px; }
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <h1>线代计算器</h1>
+      <p>线性代数 · 矩阵 · 行列式 · 方程组 · 特征值</p>
+    </div>
+    <div class="top-actions">
+      <button id="themeBtn" class="theme-btn" type="button" aria-label="切换配色">自动</button>
+      <button id="helpBtn" class="icon-btn" aria-label="使用帮助">?</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" id="inputCard">
+      <div class="card-head">
+        <span class="badge">1</span>
+        <h2>输入矩阵</h2>
+        <div class="head-actions">
+          <button id="clearBtn" class="ghost-btn">清空</button>
+        </div>
+      </div>
+
+      <div class="seg" id="matrixTabs" role="tablist">
+        <button class="seg-btn active" data-target="a" role="tab">矩阵 A</button>
+        <button class="seg-btn" data-target="b" role="tab">矩阵 B</button>
+        <button class="seg-btn" data-target="bvec" role="tab">向量 b</button>
+      </div>
+
+      <div class="quick">
+        <input id="quickInput" type="text" autocomplete="off" autocapitalize="off"
+               spellcheck="false" placeholder="[1 2 3; 4 5 6]">
+        <button id="fillBtn" class="small-btn">填入</button>
+      </div>
+      <p class="quick-hint" id="quickHint">一行写完：分号换行、逗号或空格分列；也可以直接粘贴整段矩阵。</p>
+
+      <div class="sizerow">
+        <div class="size">
+          <span>行</span>
+          <button class="step" data-size="rows" data-delta="-1">−</button>
+          <b id="rowsVal">3</b>
+          <button class="step" data-size="rows" data-delta="1">+</button>
+        </div>
+        <div class="size">
+          <span>列</span>
+          <button class="step" data-size="cols" data-delta="-1">−</button>
+          <b id="colsVal">3</b>
+          <button class="step" data-size="cols" data-delta="1">+</button>
+        </div>
+        <div class="size-hint" id="sizeHint">A 3×3</div>
+      </div>
+
+      <div class="grid-wrap">
+        <div class="grid" id="grid"></div>
+      </div>
+      <p class="tiny" id="gridHint">空格按 0 计算，可填 a、k 这类参数。</p>
+    </section>
+
+    <section class="card" id="opCard">
+      <div class="card-head">
+        <span class="badge">2</span>
+        <h2>选择运算</h2>
+      </div>
+      <div id="ops"></div>
+      <div class="krow">
+        <span>标量 k =</span>
+        <input id="kInput" type="text" value="2" autocomplete="off" spellcheck="false">
+        <span class="tiny">用于 k·A</span>
+      </div>
+    </section>
+
+    <section class="card" id="resultCard">
+      <div class="card-head">
+        <span class="badge">3</span>
+        <h2>结果</h2>
+        <div class="head-actions">
+          <label class="switch"><input type="checkbox" id="decChk"><span>小数</span></label>
+          <button id="copyBtn" class="ghost-btn">复制</button>
+        </div>
+      </div>
+      <div id="result" class="result"></div>
+    </section>
+
+    <p class="footer">离线计算 · 全部在本机完成 · v1.5</p>
+  </main>
+</div>
+
+<div class="modal" id="helpModal" hidden>
+  <div class="modal-card">
+    <h3>怎么用</h3>
+    <ol class="help-list">
+      <li><b>填矩阵</b>：格子直接输入数字，或者在上面的输入框里一行写完 <code>[1 2 3; 4 5 6]</code> 点“填入”；也能把整段矩阵粘贴进任意格子。</li>
+      <li><b>增广矩阵</b>：写成 <code>[1 2 3 | 4; 5 6 7 | 8]</code>，竖线右边就是常数项，填 A 和 b 一起填好；点“[A|b] 行最简形”看带竖线的结果。</li>
+      <li><b>LaTeX</b>：格子里可以写 <code>\alpha</code>、<code>\lambda</code>、<code>\frac{1}{2}</code>、<code>x^{2}</code>，整张矩阵也能写 <code>\begin{bmatrix} 1 &amp; 2 \\ 3 &amp; 4 \end{bmatrix}</code>。</li>
+      <li><b>选运算</b>：点中间任意按钮，右边立刻出结果。</li>
+      <li><b>读结果</b>：默认精确分数，勾“小数”看近似值。</li>
+    </ol>
+    <h3>能算什么</h3>
+    <p>A+B、A−B、A×B、Aᵀ、k·A、A²、|A|、A⁻¹、秩、迹、行最简形、解 Ax=b、特征值/特征向量、LU/QR/SVD，解 Ax=0（零空间）、[A|b] 行最简形，以及带参数 a 的行列式、逆、秩、解方程分类、令 |A|=0 求参数。</p>
+    <h3>含参数</h3>
+    <p>格子里可以填 a、k 这类字母和 <code>a^2 - 3a + 2</code> 这样的式子；行最简形会先给一张保留参数的阶梯形，再按参数取值给出最简形。</p>
+    <h3>限制</h3>
+    <p>矩阵最大 6×6；特征值、LU、QR、SVD 需要具体数字；一次处理一个字母参数。</p>
+    <button id="helpClose" class="primary-btn">知道了</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+/*!
+ * 线代计算器 · 数学内核（JavaScript 无依赖移植）
+ * ---------------------------------------------------------------------------
+ * 移植自 PC 版的 linalg_core.py（精确分数 + 数值分解）与 symbolic.py
+ * （多变量多项式 / 有理函数 + 含参数线代）。
+ *
+ * 约定：
+ *   · 分数是普通对象 {kind:'frac', n:BigInt, d:BigInt}（d > 0、已约分）。
+ *   · 符号是普通对象 {kind:'sym', num:Poly, den:Poly}，
+ *     其中 Poly = {kind:'poly', terms:[{m:[[名字, 次数], ...], c:分数}, ...]}。
+ *   · 矩阵是二维数组，元素是上面两种普通对象之一。
+ *   · 所有错误都是 LA.Error（中文消息，可直接展示）。
+ *   · 不依赖任何第三方库，不使用 import/export/fetch。
+ * ---------------------------------------------------------------------------
+ */
+(function () {
+  'use strict';
+
+  var MAX_SIZE = 8;
+
+  /* =========================================================================
+   * 错误
+   * ========================================================================= */
+
+  class LAError extends Error {
+    constructor(message) {
+      super(message);
+      this.name = 'LAError';
+    }
+  }
+
+  const LA = {};
+  LA.Error = LAError;
+  LA.LAError = LAError;
+  LA.MAX_SIZE = MAX_SIZE;
+  LA.version = '1.0.0';
+
+  function fail(msg) {
+    throw new LAError(msg);
+  }
+
+  /* =========================================================================
+   * BigInt 小工具
+   * ========================================================================= */
+
+  function bAbs(x) {
+    return x < 0n ? -x : x;
+  }
+
+  function bGcd(a, b) {
+    a = bAbs(a);
+    b = bAbs(b);
+    while (b) {
+      const t = a % b;
+      a = b;
+      b = t;
+    }
+    return a || 1n;
+  }
+
+  function bSign(x) {
+    return x < 0n ? -1 : x > 0n ? 1 : 0;
+  }
+
+  function bSqrtFloor(n) {
+    if (n < 0n) fail('负数不能开平方。');
+    if (n < 2n) return n;
+    let x = n;
+    let y = (x + 1n) / 2n;
+    while (y < x) {
+      x = y;
+      y = (x + n / x) / 2n;
+    }
+    return x;
+  }
+
+  /* =========================================================================
+   * 分数（BigInt 有理数）
+   * ========================================================================= */
+
+  class Frac {
+    constructor(n, d) {
+      n = BigInt(n);
+      d = d === undefined ? 1n : BigInt(d);
+      if (d === 0n) fail('分母不能为 0。');
+      if (d < 0n) {
+        n = -n;
+        d = -d;
+      }
+      if (n === 0n) {
+        this.n = 0n;
+        this.d = 1n;
+        return;
+      }
+      const g = bGcd(n, d);
+      if (g !== 1n) {
+        n /= g;
+        d /= g;
+      }
+      this.n = n;
+      this.d = d;
+    }
+
+    static fromNumber(x) {
+      if (typeof x === 'bigint') return new Frac(x, 1n);
+      x = Number(x);
+      if (!Number.isFinite(x)) fail('“' + x + '”不是合法数字。');
+      if (Number.isInteger(x) && Math.abs(x) <= Number.MAX_SAFE_INTEGER) {
+        return new Frac(BigInt(x), 1n);
+      }
+      return fracFromString(String(x));
+    }
+
+    static fromString(s) {
+      return fracFromString(s);
+    }
+
+    add(o) {
+      return new Frac(this.n * o.d + o.n * this.d, this.d * o.d);
+    }
+
+    sub(o) {
+      return new Frac(this.n * o.d - o.n * this.d, this.d * o.d);
+    }
+
+    mul(o) {
+      return new Frac(this.n * o.n, this.d * o.d);
+    }
+
+    div(o) {
+      if (o.n === 0n) fail('分母不能为 0。');
+      return new Frac(this.n * o.d, this.d * o.n);
+    }
+
+    inv() {
+      if (this.n === 0n) fail('分母不能为 0。');
+      return new Frac(this.d, this.n);
+    }
+
+    neg() {
+      return new Frac(-this.n, this.d);
+    }
+
+    abs() {
+      return new Frac(bAbs(this.n), this.d);
+    }
+
+    isZero() {
+      return this.n === 0n;
+    }
+
+    isOne() {
+      return this.n === 1n && this.d === 1n;
+    }
+
+    eq(o) {
+      return this.n === o.n && this.d === o.d;
+    }
+
+    cmp(o) {
+      const a = this.n * o.d;
+      const b = o.n * this.d;
+      return a < b ? -1 : a > b ? 1 : 0;
+    }
+
+    sign() {
+      return this.n < 0n ? -1 : this.n > 0n ? 1 : 0;
+    }
+
+    powInt(k) {
+      k = Number(k);
+      if (!Number.isInteger(k)) fail('指数必须是整数。');
+      if (k < 0) return this.inv().powInt(-k);
+      let out = new Frac(1n, 1n);
+      let base = this;
+      while (k > 0) {
+        if (k & 1) out = out.mul(base);
+        base = base.mul(base);
+        k >>= 1;
+      }
+      return out;
+    }
+
+    toNumber() {
+      return Number(this.n) / Number(this.d);
+    }
+  }
+
+  const F_ZERO = new Frac(0n, 1n);
+  const F_ONE = new Frac(1n, 1n);
+  const F_MINUS_ONE = new Frac(-1n, 1n);
+
+  function fpow(a, k) {
+    return a.powInt(k);
+  }
+
+  function invalidNumber(s) {
+    return new LAError('“' + s + '”不是合法数字。可以输入 3、-2.5、1/2 这样的写法。');
+  }
+
+  /* 解析整数 / 小数 / 分数 / 科学计数法字符串（不带符号由调用方处理也行）。 */
+  function fracFromString(raw) {
+    let s = String(raw).trim();
+    s = s.replace(/[−–—]/g, '-').replace(/[,，\s]/g, '');
+    if (!s) return F_ZERO;
+
+    let m = /^([+-]?\d+)\/([+-]?\d+)$/.exec(s);
+    if (m) {
+      if (BigInt(m[2]) === 0n) throw invalidNumber(s);
+      return new Frac(BigInt(m[1]), BigInt(m[2]));
+    }
+
+    m = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(s);
+    if (!m || (m[2] === '' && (m[3] === undefined || m[3] === ''))) {
+      throw invalidNumber(s);
+    }
+    const sign = m[1] === '-' ? -1n : 1n;
+    const intPart = m[2] || '';
+    const fracPart = m[3] || '';
+    const expPart = m[4] === undefined ? 0 : parseInt(m[4], 10);
+    if (!intPart && !fracPart) throw invalidNumber(s);
+    let n = BigInt((intPart + fracPart) || '0') * sign;
+    let d = 10n ** BigInt(fracPart.length);
+    if (expPart > 0) n *= 10n ** BigInt(expPart);
+    else if (expPart < 0) d *= 10n ** BigInt(-expPart);
+    return new Frac(n, d);
+  }
+
+  function coefText(c) {
+    return c.d === 1n ? c.n.toString() : c.n.toString() + '/' + c.d.toString();
+  }
+
+  function coefTextPretty(c) {
+    return coefText(c).replace(/-/g, '−');
+  }
+
+  function plainFrac(f) {
+    return { kind: 'frac', n: f.n, d: f.d };
+  }
+
+  /* =========================================================================
+   * 多变量多项式
+   * ========================================================================= */
+
+  function cmpStr(a, b) {
+    return a < b ? -1 : a > b ? 1 : 0;
+  }
+
+  function compareMonoList(a, b) {
+    const n = Math.min(a.length, b.length);
+    for (let i = 0; i < n; i++) {
+      const c = cmpStr(a[i][0], b[i][0]);
+      if (c) return c;
+      if (a[i][1] !== b[i][1]) return a[i][1] - b[i][1];
+    }
+    return a.length - b.length;
+  }
+
+  function normMono(m) {
+    return m
+      .filter((p) => p[1] > 0)
+      .sort((x, y) => cmpStr(x[0], y[0]));
+  }
+
+  function monoKey(m) {
+    return m.map((p) => p[0] + '^' + p[1]).join('*');
+  }
+
+  function expOf(m, name) {
+    for (let i = 0; i < m.length; i++) if (m[i][0] === name) return m[i][1];
+    return 0;
+  }
+
+  function monoTotal(m) {
+    let s = 0;
+    for (let i = 0; i < m.length; i++) s += m[i][1];
+    return s;
+  }
+
+  class Poly {
+    constructor() {
+      this.t = new Map();
+    }
+
+    static zero() {
+      return new Poly();
+    }
+
+    static one() {
+      const p = new Poly();
+      p.t.set('', { m: [], c: F_ONE });
+      return p;
+    }
+
+    static fromConst(c) {
+      const p = new Poly();
+      if (!c.isZero()) p.t.set('', { m: [], c: c });
+      return p;
+    }
+
+    static symbol(name) {
+      const p = new Poly();
+      p.t.set(name + '^1', { m: [[name, 1]], c: F_ONE });
+      return p;
+    }
+
+    static fromList(list) {
+      const p = new Poly();
+      for (const item of list) {
+        p._addTerm(item.m, item.c);
+      }
+      return p;
+    }
+
+    _addTerm(m, c) {
+      if (c.isZero()) return;
+      m = normMono(m);
+      const key = monoKey(m);
+      const old = this.t.get(key);
+      const v = old ? old.c.add(c) : c;
+      if (v.isZero()) this.t.delete(key);
+      else this.t.set(key, { m: m, c: v });
+    }
+
+    clone() {
+      const p = new Poly();
+      for (const [k, v] of this.t) p.t.set(k, { m: v.m, c: v.c });
+      return p;
+    }
+
+    isZero() {
+      return this.t.size === 0;
+    }
+
+    isConst() {
+      for (const k of this.t.keys()) if (k !== '') return false;
+      return true;
+    }
+
+    constant() {
+      const v = this.t.get('');
+      return v ? v.c : F_ZERO;
+    }
+
+    symbols() {
+      const out = new Set();
+      for (const term of this.t.values()) {
+        for (const p of term.m) out.add(p[0]);
+      }
+      return out;
+    }
+
+    totalDegree() {
+      let d = 0;
+      for (const term of this.t.values()) d = Math.max(d, monoTotal(term.m));
+      return d;
+    }
+
+    degreeOf(name) {
+      let d = 0;
+      for (const term of this.t.values()) d = Math.max(d, expOf(term.m, name));
+      return d;
+    }
+
+    eval(subs) {
+      let total = F_ZERO;
+      for (const term of this.t.values()) {
+        let v = term.c;
+        for (const p of term.m) v = v.mul(fpow(subs[p[0]], p[1]));
+        total = total.add(v);
+      }
+      return total;
+    }
+
+    /* 把多项式当成 name 的一元多项式，返回 0..最高次 的 Poly 系数。 */
+    coeffsOf(name) {
+      const deg = this.degreeOf(name);
+      const out = [];
+      for (let i = 0; i <= deg; i++) out.push(new Poly());
+      for (const term of this.t.values()) {
+        const e = expOf(term.m, name);
+        const rest = term.m.filter((p) => p[0] !== name);
+        out[e]._addTerm(rest, term.c);
+      }
+      return out;
+    }
+
+    add(other) {
+      const out = this.clone();
+      for (const term of other.t.values()) out._addTerm(term.m, term.c);
+      return out;
+    }
+
+    neg() {
+      const out = new Poly();
+      for (const [k, term] of this.t) out.t.set(k, { m: term.m, c: term.c.neg() });
+      return out;
+    }
+
+    sub(other) {
+      return this.add(other.neg());
+    }
+
+    scale(c) {
+      if (c.isZero()) return new Poly();
+      const out = new Poly();
+      for (const [k, term] of this.t) out.t.set(k, { m: term.m, c: term.c.mul(c) });
+      return out;
+    }
+
+    mul(other) {
+      const acc = new Map();
+      for (const t1 of this.t.values()) {
+        for (const t2 of other.t.values()) {
+          const exps = new Map();
+          for (const p of t1.m) exps.set(p[0], (exps.get(p[0]) || 0) + p[1]);
+          for (const p of t2.m) exps.set(p[0], (exps.get(p[0]) || 0) + p[1]);
+          const m = normMono(Array.from(exps.entries()));
+          const key = monoKey(m);
+          const c = t1.c.mul(t2.c);
+          const old = acc.get(key);
+          const v = old ? old.c.add(c) : c;
+          if (v.isZero()) acc.delete(key);
+          else acc.set(key, { m: m, c: v });
+        }
+      }
+      const out = new Poly();
+      for (const [k, v] of acc) out.t.set(k, v);
+      return out;
+    }
+
+    powInt(k) {
+      k = Number(k);
+      if (!Number.isInteger(k)) fail('指数必须是整数。');
+      if (k < 0) fail('多项式不能取负次幂。');
+      let out = Poly.one();
+      let base = this;
+      while (k > 0) {
+        if (k & 1) out = out.mul(base);
+        base = base.mul(base);
+        k >>= 1;
+      }
+      return out;
+    }
+  }
+
+  function asPoly(v) {
+    if (v instanceof Poly) return v;
+    if (v instanceof Rat) {
+      if (!v.d.isConst()) fail('这里需要一个整式，结果却是分式。');
+      return v.n.scale(v.d.constant().inv());
+    }
+    if (v instanceof Frac) return Poly.fromConst(v);
+    return Poly.fromConst(Frac.fromNumber(v));
+  }
+
+  /* =========================================================================
+   * 有理函数 num/den
+   * ========================================================================= */
+
+  function leadCoef(p) {
+    let best = null;
+    for (const term of p.t.values()) {
+      if (best === null) {
+        best = term;
+        continue;
+      }
+      const dt = monoTotal(term.m) - monoTotal(best.m);
+      if (dt > 0) best = term;
+      else if (dt === 0 && compareMonoList(term.m, best.m) > 0) best = term;
+    }
+    return best === null ? F_ZERO : best.c;
+  }
+
+  /* 两个多项式所有单项式的公共单项式部分（名字 -> 最小次数）。 */
+  function monoIntersectionOfPoly(p) {
+    let per = null;
+    for (const term of p.t.values()) {
+      const d = new Map(term.m);
+      if (per === null) {
+        per = d;
+      } else {
+        const nw = new Map();
+        for (const [name, e] of per) {
+          const f = d.get(name) || 0;
+          const mn = Math.min(e, f);
+          if (mn > 0) nw.set(name, mn);
+        }
+        per = nw;
+      }
+      if (per.size === 0) return new Map();
+    }
+    return per === null ? new Map() : per;
+  }
+
+  function monoGcd(a, b) {
+    const ma = monoIntersectionOfPoly(a);
+    if (ma.size === 0) return [];
+    const mb = monoIntersectionOfPoly(b);
+    if (mb.size === 0) return [];
+    const out = [];
+    for (const [name, e] of ma) {
+      const f = mb.get(name) || 0;
+      const mn = Math.min(e, f);
+      if (mn > 0) out.push([name, mn]);
+    }
+    out.sort((x, y) => cmpStr(x[0], y[0]));
+    return out;
+  }
+
+  function cancelMonomial(num, den) {
+    const g = monoGcd(num, den);
+    if (g.length === 0) return [num, den];
+    const gd = new Map(g);
+    const strip = (p) => {
+      const list = [];
+      for (const term of p.t.values()) {
+        const d = new Map(term.m);
+        for (const [name, e] of gd) {
+          const v = (d.get(name) || 0) - e;
+          if (v) d.set(name, v);
+          else d.delete(name);
+        }
+        list.push({ m: Array.from(d.entries()), c: term.c });
+      }
+      return Poly.fromList(list);
+    };
+    return [strip(num), strip(den)];
+  }
+
+  /* 把多项式当成 name 的一元多项式，取有理系数；含其它变量则返回 null。 */
+  function uCoeffs(p, name) {
+    const out = [];
+    for (const c of p.coeffsOf(name)) {
+      if (!c.isConst()) return null;
+      out.push(c.constant());
+    }
+    while (out.length && out[out.length - 1].isZero()) out.pop();
+    return out;
+  }
+
+  function uTrim(c) {
+    const out = c.slice();
+    while (out.length && out[out.length - 1].isZero()) out.pop();
+    return out;
+  }
+
+  function uDivMod(a, b) {
+    a = uTrim(a);
+    b = uTrim(b);
+    if (b.length === 0) fail('除式为零多项式。');
+    if (a.length < b.length) return [[], a];
+    const r = a.slice();
+    const q = [];
+    for (let i = 0; i < a.length - b.length + 1; i++) q.push(F_ZERO);
+    while (r.length >= b.length) {
+      const shift = r.length - b.length;
+      const coef = r[r.length - 1].div(b[b.length - 1]);
+      q[shift] = coef;
+      for (let i = 0; i < b.length; i++) {
+        r[shift + i] = r[shift + i].sub(coef.mul(b[i]));
+      }
+      const trimmed = uTrim(r);
+      r.length = 0;
+      for (const v of trimmed) r.push(v);
+      if (r.length === 0) break;
+    }
+    return [uTrim(q), r];
+  }
+
+  function uGcd(a, b) {
+    a = uTrim(a);
+    b = uTrim(b);
+    while (b.length) {
+      const qr = uDivMod(a, b);
+      a = b;
+      b = qr[1];
+    }
+    if (a.length === 0) return [];
+    const lead = a[a.length - 1];
+    return a.map((x) => x.div(lead));
+  }
+
+  function polyFromU(coeffs, name) {
+    const list = [];
+    for (let i = 0; i < coeffs.length; i++) {
+      if (!coeffs[i].isZero()) {
+        list.push({ m: i === 0 ? [] : [[name, i]], c: coeffs[i] });
+      }
+    }
+    return Poly.fromList(list);
+  }
+
+  /* 分子分母都是同一个变量的一元多项式时，约掉公因式。 */
+  function cancelGcd(num, den) {
+    const vars = new Set();
+    for (const s of num.symbols()) vars.add(s);
+    for (const s of den.symbols()) vars.add(s);
+    if (vars.size !== 1) return [num, den];
+    const name = vars.values().next().value;
+    const na = uCoeffs(num, name);
+    const da = uCoeffs(den, name);
+    if (!na || !da || na.length === 0 || da.length === 0) return [num, den];
+    const g = uGcd(na, da);
+    if (g.length <= 1) return [num, den];
+    const qn = uDivMod(na, g);
+    const qd = uDivMod(da, g);
+    if (qn[1].length || qd[1].length) return [num, den];
+    return [polyFromU(qn[0], name), polyFromU(qd[0], name)];
+  }
+
+  class Rat {
+    constructor(num, den) {
+      num = asPoly(num);
+      den = den === undefined ? Poly.one() : asPoly(den);
+      if (den.isZero()) fail('分母不能为 0。');
+      if (num.isZero()) {
+        this.n = Poly.zero();
+        this.d = Poly.one();
+        return;
+      }
+      const mc = cancelMonomial(num, den);
+      const gc = cancelGcd(mc[0], mc[1]);
+      num = gc[0];
+      den = gc[1];
+      if (den.isConst()) {
+        const c = den.constant();
+        num = num.scale(c.inv());
+        den = Poly.one();
+      }
+      if (leadCoef(den).sign() < 0) {
+        num = num.neg();
+        den = den.neg();
+      }
+      this.n = num;
+      this.d = den;
+    }
+
+    static zero() {
+      return new Rat(Poly.zero(), Poly.one());
+    }
+
+    static one() {
+      return new Rat(Poly.one(), Poly.one());
+    }
+
+    isZero() {
+      return this.n.isZero();
+    }
+
+    isConst() {
+      return this.d.isConst() && this.n.isConst();
+    }
+
+    const() {
+      return this.n.constant().div(this.d.constant());
+    }
+
+    symbols() {
+      const out = new Set();
+      for (const s of this.n.symbols()) out.add(s);
+      for (const s of this.d.symbols()) out.add(s);
+      return out;
+    }
+
+    eval(subs) {
+      return this.n.eval(subs).div(this.d.eval(subs));
+    }
+
+    add(other) {
+      other = asRat(other);
+      const num = this.n.mul(other.d).add(other.n.mul(this.d));
+      if (num.isZero()) return Rat.zero();
+      return new Rat(num, this.d.mul(other.d));
+    }
+
+    neg() {
+      return new Rat(this.n.neg(), this.d);
+    }
+
+    sub(other) {
+      return this.add(asRat(other).neg());
+    }
+
+    mul(other) {
+      other = asRat(other);
+      if (this.isZero() || other.isZero()) return Rat.zero();
+      return new Rat(this.n.mul(other.n), this.d.mul(other.d));
+    }
+
+    div(other) {
+      other = asRat(other);
+      if (other.isZero()) fail('不能除以 0。');
+      return new Rat(this.n.mul(other.d), this.d.mul(other.n));
+    }
+
+    powInt(k) {
+      k = Number(k);
+      if (!Number.isInteger(k)) fail('指数必须是整数。');
+      if (k < 0) {
+        return new Rat(this.d.powInt(-k), this.n.powInt(-k));
+      }
+      return new Rat(this.n.powInt(k), this.d.powInt(k));
+    }
+  }
+
+  function asRat(v) {
+    if (v instanceof Rat) return v;
+    if (v instanceof Poly) return new Rat(v);
+    if (v instanceof Frac) return new Rat(Poly.fromConst(v));
+    return new Rat(Poly.fromConst(Frac.fromNumber(v)));
+  }
+
+  const SUPER = {
+    '0': '⁰',
+    '1': '¹',
+    '2': '²',
+    '3': '³',
+    '4': '⁴',
+    '5': '⁵',
+    '6': '⁶',
+    '7': '⁷',
+    '8': '⁸',
+    '9': '⁹',
+  };
+
+  function powText(name, e) {
+    if (e === 1) return name;
+    let sup = '';
+    for (const ch of String(e)) sup += SUPER[ch] !== undefined ? SUPER[ch] : '^' + e;
+    return name + sup;
+  }
+
+  function sortedMonomials(p, order) {
+    const arr = Array.from(p.t.values());
+    arr.sort((x, y) => {
+      if (order && order.length) {
+        for (const name of order) {
+          const dx = expOf(x.m, name);
+          const dy = expOf(y.m, name);
+          if (dx !== dy) return dy - dx;
+        }
+      }
+      const tx = monoTotal(x.m);
+      const ty = monoTotal(y.m);
+      if (tx !== ty) return ty - tx;
+      return compareMonoList(x.m, y.m);
+    });
+    return arr;
+  }
+
+  function polyStr(p, order) {
+    if (p.isZero()) return '0';
+    const monomials = sortedMonomials(p, order);
+    const parts = [];
+    for (const term of monomials) {
+      const c = term.c;
+      const sign = c.sign() < 0 ? '-' : '+';
+      const mag = c.abs();
+      let body = '';
+      for (const pp of term.m) body += powText(pp[0], pp[1]);
+      let piece;
+      if (body) {
+        if (mag.isOne()) piece = body;
+        else if (mag.d === 1n) piece = mag.n.toString() + body;
+        else piece = '(' + coefText(mag) + ')' + body;
+        piece = sign + piece;
+      } else {
+        piece = sign + coefText(mag);
+      }
+      parts.push(piece);
+    }
+    let text = parts.join('');
+    if (text.startsWith('+')) text = text.slice(1);
+    return text.replace(/-/g, '−');
+  }
+
+  function ratStr(r) {
+    if (r.d.isConst()) {
+      if (r.n.isConst()) return coefTextPretty(r.const());
+      return polyStr(r.n);
+    }
+    let top = polyStr(r.n);
+    if (r.n.t.size > 1) top = '(' + top + ')';
+    let bottom = polyStr(r.d);
+    if (r.d.t.size > 1) bottom = '(' + bottom + ')';
+    return top + '/' + bottom;
+  }
+
+  /* =========================================================================
+   * 显示
+   * ========================================================================= */
+
+  function fmtFloat(x, nd) {
+    x = Number(x);
+    nd = nd === undefined ? 6 : nd;
+    if (Number.isNaN(x)) return 'NaN';
+    if (!Number.isFinite(x)) return x > 0 ? '∞' : '−∞';
+    if (Math.abs(x) < 5e-13) return '0';
+    const rounded = Math.round(x);
+    if (Math.abs(x - rounded) < 1e-12) return String(rounded);
+    let s = x.toFixed(nd);
+    s = s.replace(/0+$/, '').replace(/\.$/, '');
+    if (s === '' || s === '-0') return '0';
+    return s.replace(/-/g, '−');
+  }
+
+  function fmtComplex(z, nd) {
+    const re = Number(z.re);
+    const im = Number(z.im);
+    if (Math.abs(im) < 1e-9) return fmtFloat(re, nd);
+    const ims = fmtFloat(Math.abs(im), nd);
+    if (Math.abs(re) < 1e-9) return (im < 0 ? '−' : '') + ims + 'i';
+    return fmtFloat(re, nd) + ' ' + (im < 0 ? '−' : '+') + ' ' + ims + 'i';
+  }
+
+  function fmt(v) {
+    if (v instanceof Rat) return ratStr(v);
+    if (v instanceof Frac) return coefTextPretty(v);
+    if (typeof v === 'bigint') return v.toString();
+    if (typeof v === 'number') return fmtFloat(v);
+    if (typeof v === 'string') return v;
+    if (v && typeof v === 'object') {
+      if (v.kind === 'frac') return coefTextPretty(new Frac(v.n, v.d));
+      if (v.kind === 'sym') {
+        return ratStr(new Rat(polyFromPlain(v.num), polyFromPlain(v.den)));
+      }
+      if (typeof v.n === 'bigint' && typeof v.d === 'bigint') {
+        return coefTextPretty(new Frac(v.n, v.d));
+      }
+      if (typeof v.re === 'number' && typeof v.im === 'number') return fmtComplex(v);
+    }
+    return String(v);
+  }
+
+  function fmtMatrix(M) {
+    return M.map((row) => row.map((v) => fmt(v)));
+  }
+
+  /* =========================================================================
+   * 普通对象 <-> 内部对象
+   * ========================================================================= */
+
+  function plainPoly(p) {
+    const terms = [];
+    const keys = Array.from(p.t.keys()).sort();
+    for (const key of keys) {
+      const term = p.t.get(key);
+      terms.push({
+        m: term.m.map((q) => [q[0], q[1]]),
+        c: plainFrac(term.c),
+      });
+    }
+    return { kind: 'poly', terms: terms };
+  }
+
+  function polyFromPlain(p) {
+    if (!p || p.kind !== 'poly' || !Array.isArray(p.terms)) return Poly.zero();
+    const list = [];
+    for (const term of p.terms) {
+      const m = (term.m || []).map((q) => [q[0], q[1]]);
+      const c = term.c && term.c.kind === 'frac'
+        ? new Frac(term.c.n, term.c.d)
+        : new Frac(term.c.n, term.c.d);
+      list.push({ m: m, c: c });
+    }
+    return Poly.fromList(list);
+  }
+
+  function plainSym(r) {
+    return { kind: 'sym', num: plainPoly(r.n), den: plainPoly(r.d) };
+  }
+
+  function plainScalar(v) {
+    if (v instanceof Frac) return plainFrac(v);
+    if (v instanceof Rat) {
+      return v.isConst() ? plainFrac(v.const()) : plainSym(v);
+    }
+    if (typeof v === 'number' || typeof v === 'bigint') {
+      return plainFrac(Frac.fromNumber(v));
+    }
+    return v;
+  }
+
+  function plainMatrix(M) {
+    return M.map((row) => row.map((v) => plainScalar(v)));
+  }
+
+  function plainRoots(info) {
+    return {
+      name: info.name,
+      values: info.values.map((v) => plainFrac(v)),
+      approx: info.approx.map((z) => ({ re: z.re, im: z.im })),
+      degree: info.degree,
+    };
+  }
+
+  function plainFactored(f) {
+    if (!f) return null;
+    return {
+      const: plainFrac(f.const),
+      factors: f.factors.map((x) => ({ root: plainFrac(x.root), mult: x.mult })),
+    };
+  }
+
+  function plainToInternal(v) {
+    if (v && v.kind === 'frac') return new Frac(v.n, v.d);
+    if (v && v.kind === 'sym') return new Rat(polyFromPlain(v.num), polyFromPlain(v.den));
+    if (v && typeof v.n === 'bigint' && typeof v.d === 'bigint') {
+      return new Frac(v.n, v.d);
+    }
+    fail('矩阵里的元素必须是数字或参数表达式。');
+  }
+
+  function toInternal(v) {
+    if (v instanceof Frac || v instanceof Rat) return v;
+    if (typeof v === 'number' || typeof v === 'bigint') return Frac.fromNumber(v);
+    if (typeof v === 'string') return plainToInternal(parseCell(v));
+    if (v && typeof v === 'object') {
+      if (v.kind === 'frac' || v.kind === 'sym' ||
+          (typeof v.n === 'bigint' && typeof v.d === 'bigint')) {
+        return plainToInternal(v);
+      }
+    }
+    fail('矩阵里的元素必须是数字或参数表达式。');
+  }
+
+  function isSymbolic(v) {
+    return v instanceof Rat && !v.isConst();
+  }
+
+  function matrixHasSymbol(M) {
+    for (const row of M) for (const v of row) if (isSymbolic(v)) return true;
+    return false;
+  }
+
+  /* =========================================================================
+   * 解析单元格：3 / -2.5 / 1/2 / a / k / λ / a^2-3a+2 / k(a+b)
+   * ========================================================================= */
+
+  var GREEK_LETTERS = {
+    alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε',
+    varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'θ',
+    iota: 'ι', kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ',
+    omicron: 'ο', pi: 'π', varpi: 'π', rho: 'ρ', varrho: 'ρ',
+    sigma: 'σ', varsigma: 'ς', tau: 'τ', upsilon: 'υ', phi: 'φ',
+    varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω',
+    Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ',
+    Pi: 'Π', Sigma: 'Σ', Upsilon: 'Υ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω',
+  };
+
+  var SYMBOL_SET = new Set('abcdefghijklmnopqrstuvwxyz'.split('')
+    .concat(['λ'], Object.keys(GREEK_LETTERS).map((k) => GREEK_LETTERS[k])));
+
+  /* LaTeX 里这些命令是纯排版用途，直接丢掉。 */
+  var LATEX_DROP = new Set(['left', 'right', 'big', 'Big', 'bigg', 'Bigg',
+    'displaystyle', 'textstyle', 'limits', 'nolimits']);
+
+  function readGroup(s, i) {
+    while (i < s.length && (s[i] === ' ' || s[i] === '\t')) i++;
+    if (i >= s.length) return ['', i];
+    if (s[i] !== '{') return [s[i], i + 1];
+    let depth = 0;
+    const start = i + 1;
+    while (i < s.length) {
+      if (s[i] === '{') {
+        depth++;
+      } else if (s[i] === '}') {
+        depth--;
+        if (depth === 0) return [s.slice(start, i), i + 1];
+      }
+      i++;
+    }
+    fail('花括号没有配对，检查一下 \\frac 或上标里的 { }。');
+  }
+
+  function latexToPlain(text) {
+    let s = String(text == null ? '' : text).trim();
+    if (s.length >= 2 && s[0] === '$' && s[s.length - 1] === '$') s = s.slice(1, -1);
+    const out = [];
+    let i = 0;
+    while (i < s.length) {
+      const ch = s[i];
+      if (ch === '\\' && i + 1 < s.length) {
+        let j = i + 1;
+        let name = '';
+        while (j < s.length && /[A-Za-z]/.test(s[j])) {
+          name += s[j];
+          j++;
+        }
+        if (!name) {
+          i += 1;
+          continue;
+        }
+        if (LATEX_DROP.has(name)) {
+          while (j < s.length && s[j] === ' ') j++;
+          i = j;
+          continue;
+        }
+        if (name === 'frac') {
+          let g = readGroup(s, j);
+          const num = g[0];
+          j = g[1];
+          g = readGroup(s, j);
+          const den = g[0];
+          j = g[1];
+          out.push('((' + latexToPlain(num) + ')/(' + latexToPlain(den) + '))');
+          i = j;
+          continue;
+        }
+        if (name === 'sqrt') {
+          readGroup(s, j);
+          fail('暂时不支持 \\sqrt：把根号换成 0.5 次方或小数。');
+        }
+        if (name === 'cdot' || name === 'times') {
+          out.push('*');
+        } else if (name === 'div') {
+          out.push('/');
+        } else if (Object.prototype.hasOwnProperty.call(GREEK_LETTERS, name)) {
+          out.push(GREEK_LETTERS[name]);
+        } else {
+          fail('不认识 LaTeX 命令 \\' + name + '。');
+        }
+        i = j;
+        continue;
+      }
+      if (ch === '^') {
+        let j = i + 1;
+        if (j < s.length && s[j] === '{') {
+          const g = readGroup(s, j);
+          const inner = latexToPlain(g[0]).trim();
+          j = g[1];
+          out.push(/^\d+$/.test(inner) ? '^' + inner : '^(' + inner + ')');
+          i = j;
+          continue;
+        }
+        out.push('^');
+        i += 1;
+        continue;
+      }
+      if (ch === '{') {
+        const g = readGroup(s, i);
+        out.push('(' + latexToPlain(g[0]) + ')');
+        i = g[1];
+        continue;
+      }
+      if (/\s/.test(ch)) {
+        i++;
+        continue;
+      }
+      out.push(ch);
+      i++;
+    }
+    return out.join('');
+  }
+
+  function normText(text) {
+    let s = String(text == null ? '' : text).trim();
+    s = s
+      .replace(/[−－]/g, '-')
+      .replace(/[×·]/g, '*')
+      .replace(/[÷／]/g, '/')
+      .replace(/[（]/g, '(')
+      .replace(/[）]/g, ')')
+      .replace(/＋/g, '+')
+      .replace(/[,，]/g, '');
+    return s;
+  }
+
+  var TOKEN_RE = /\s*(\d+\.?\d*|\.\d+|[a-zA-Z\u0370-\u03FF]|\*\*|[+\-*/^()])/y;
+
+  function tokenize(s) {
+    const tokens = [];
+    let pos = 0;
+    while (pos < s.length) {
+      TOKEN_RE.lastIndex = pos;
+      const m = TOKEN_RE.exec(s);
+      if (!m) fail('看不懂“' + s + '”里的第 ' + (pos + 1) + ' 个字符。');
+      tokens.push(m[1]);
+      pos = TOKEN_RE.lastIndex;
+    }
+    return tokens;
+  }
+
+  function toFractionToken(text) {
+    if (text.indexOf('.') >= 0) {
+      const parts = text.split('.');
+      let whole = parts[0];
+      let frac = parts[1] === undefined ? '' : parts[1];
+      if (!whole) whole = '0';
+      if (!frac) frac = '0';
+      const digits = partDigits(text);
+      return new Frac(BigInt(whole + frac), 10n ** BigInt(digits));
+    }
+    return new Frac(BigInt(text), 1n);
+  }
+
+  function partDigits(text) {
+    const i = text.indexOf('.');
+    return i < 0 ? 0 : text.length - i - 1;
+  }
+
+  class Parser {
+    constructor(tokens) {
+      this.toks = tokens;
+      this.i = 0;
+    }
+
+    peek() {
+      return this.i < this.toks.length ? this.toks[this.i] : null;
+    }
+
+    take() {
+      const tok = this.peek();
+      this.i++;
+      return tok;
+    }
+
+    expect(tok) {
+      const got = this.take();
+      if (got !== tok) fail('表达式里少了“' + tok + '”。');
+    }
+
+    expr() {
+      let node = this.term();
+      while (this.peek() === '+' || this.peek() === '-') {
+        const op = this.take();
+        const rhs = this.term();
+        node = op === '+' ? node.add(rhs) : node.sub(rhs);
+      }
+      return node;
+    }
+
+    term() {
+      let node = this.factor();
+      for (;;) {
+        const tok = this.peek();
+        if (tok === '*' || tok === '/') {
+          this.take();
+          const rhs = this.factor();
+          node = tok === '*' ? node.mul(rhs) : node.div(rhs);
+        } else if (tok !== null && startsFactor(tok) && !isExcluded(tok)) {
+          const rhs = this.factor();
+          node = node.mul(rhs);
+        } else {
+          break;
+        }
+      }
+      return node;
+    }
+
+    factor() {
+      let base = this.unary();
+      if (this.peek() === '^' || this.peek() === '**') {
+        this.take();
+        const tok = this.take();
+        if (tok === null || !/^\d+$/.test(tok)) fail('指数只能是 0 到 9 的整数。');
+        const k = parseInt(tok, 10);
+        if (k > 9) fail('指数太大了，最多 9 次。');
+        base = base.powInt(k);
+      }
+      return base;
+    }
+
+    unary() {
+      const tok = this.peek();
+      if (tok === '+') {
+        this.take();
+        return this.unary();
+      }
+      if (tok === '-') {
+        this.take();
+        return this.unary().neg();
+      }
+      return this.primary();
+    }
+
+    primary() {
+      const tok = this.take();
+      if (tok === null) fail('表达式不完整。');
+      if (tok === '(') {
+        const node = this.expr();
+        this.expect(')');
+        return node;
+      }
+      if (/^\d/.test(tok) || tok[0] === '.') {
+        return new Rat(Poly.fromConst(toFractionToken(tok)));
+      }
+      if (/^[a-zA-Z\u0370-\u03FF]$/.test(tok)) {
+        if (!SYMBOL_SET.has(tok)) {
+          fail('暂不支持参数“' + tok + '”，可用的参数是 a–z 和 λ。');
+        }
+        return new Rat(Poly.symbol(tok));
+      }
+      fail('表达式里有无法识别的内容：“' + tok + '”。');
+    }
+  }
+
+  function startsFactor(tok) {
+    return /^\d/.test(tok) || tok === '(' || tok === '**' || /^[a-zA-Z\u0370-\u03FF]$/.test(tok);
+  }
+
+  function isExcluded(tok) {
+    return tok === '+' || tok === '-' || tok === ')' || tok === '*' ||
+      tok === '/' || tok === '^';
+  }
+
+  function parseCoreNumber(text) {
+    let s = String(text == null ? '' : text).trim();
+    s = s.replace(/[−–—]/g, '-').replace(/[,，\s]/g, '');
+    if (!s) return F_ZERO;
+    try {
+      return fracFromString(s);
+    } catch (e) {
+      if (e instanceof LAError) throw invalidNumber(s);
+      throw e;
+    }
+  }
+
+  function parseCell(text) {
+    const s = normText(latexToPlain(text));
+    if (!s) return plainFrac(F_ZERO);
+    const hasLetter = /[a-zA-Z\u0370-\u03FF]/.test(s);
+    if (!hasLetter && s.indexOf('^') < 0 && s.indexOf('(') < 0) {
+      return plainFrac(parseCoreNumber(s));
+    }
+    let node;
+    try {
+      node = new Parser(tokenize(s)).expr();
+    } catch (e) {
+      if (e instanceof LAError) throw e;
+      throw new LAError('不能除以 0。');
+    }
+    if (node instanceof Rat) {
+      if (node.isConst()) return plainFrac(node.const());
+      return plainSym(node);
+    }
+    return plainScalar(node);
+  }
+
+  /* =========================================================================
+   * 矩阵准备 / 校验
+   * ========================================================================= */
+
+  function prepMatrix(M, name) {
+    if (!Array.isArray(M) || M.length === 0 || !Array.isArray(M[0]) || M[0].length === 0) {
+      fail(name + ' 是空的，请先输入数字。');
+    }
+    const rows = M.length;
+    const cols = M[0].length;
+    for (const row of M) {
+      if (!Array.isArray(row) || row.length !== cols) {
+        fail(name + ' 的行长度不一致。');
+      }
+    }
+    const out = [];
+    for (const row of M) {
+      const r = [];
+      for (const v of row) r.push(toInternal(v));
+      out.push(r);
+    }
+    return out;
+  }
+
+  function checkCoreSize(Mi) {
+    if (Mi.length > MAX_SIZE || Mi[0].length > MAX_SIZE) fail('矩阵最大支持 8×8。');
+  }
+
+  function requireSquareCore(Mi, name) {
+    checkCoreSize(Mi);
+    const r = Mi.length;
+    const c = Mi[0].length;
+    if (r !== c) {
+      fail(name + ' 是 ' + r + '×' + c + '，不是方阵，不能做这个运算。方阵要求行数 = 列数。');
+    }
+  }
+
+  function requireSquareSym(Mi, what) {
+    const r = Mi.length;
+    const c = Mi[0].length;
+    if (r !== c) {
+      fail(what + '只对方阵有意义：现在这个矩阵是 ' + r + '×' + c + '。');
+    }
+  }
+
+  function requireSameShapeSym(A, B, what) {
+    if (A.length !== B.length || A[0].length !== B[0].length) {
+      fail(what + '要求两个矩阵尺寸相同：A 是 ' + A.length + '×' + A[0].length +
+        '，B 是 ' + B.length + '×' + B[0].length + '。');
+    }
+  }
+
+  function requireMulSym(A, B) {
+    if (A[0].length !== B.length) {
+      fail('矩阵乘法要求 A 的列数 = B 的行数：A 是 ' + A.length + '×' + A[0].length +
+        '，B 是 ' + B.length + '×' + B[0].length + '。');
+    }
+  }
+
+  function numericOnly(Mi) {
+    if (matrixHasSymbol(Mi)) {
+      fail('特征值、LU、QR、SVD 需要对具体数字计算。含参数时先把参数代成数字，' +
+        '或者先用“|A| = 0 求参数”把参数求出来。');
+    }
+  }
+
+  /* =========================================================================
+   * 精确核心：加减乘、转置、数乘、迹
+   * ========================================================================= */
+
+  function coreAdd(A, B, an, bn) {
+    if (A.length !== B.length || A[0].length !== B[0].length) {
+      fail(an + ' 是 ' + A.length + '×' + A[0].length + '，' + bn + ' 是 ' +
+        B.length + '×' + B[0].length + '，尺寸不同，不能相加或相减。');
+    }
+    const out = [];
+    for (let i = 0; i < A.length; i++) {
+      const row = [];
+      for (let j = 0; j < A[0].length; j++) row.push(A[i][j].add(B[i][j]));
+      out.push(row);
+    }
+    return out;
+  }
+
+  function coreSub(A, B, an, bn) {
+    if (A.length !== B.length || A[0].length !== B[0].length) {
+      fail(an + ' 是 ' + A.length + '×' + A[0].length + '，' + bn + ' 是 ' +
+        B.length + '×' + B[0].length + '，尺寸不同，不能相加或相减。');
+    }
+    const out = [];
+    for (let i = 0; i < A.length; i++) {
+      const row = [];
+      for (let j = 0; j < A[0].length; j++) row.push(A[i][j].sub(B[i][j]));
+      out.push(row);
+    }
+    return out;
+  }
+
+  function coreMul(A, B, an, bn) {
+    if (A[0].length !== B.length) {
+      fail(an + ' 的列数（' + A[0].length + '）和 ' + bn + ' 的行数（' + B.length +
+        '）不相等，不能相乘。矩阵乘法要求“左矩阵列数 = 右矩阵行数”。');
+    }
+    const ra = A.length;
+    const cb = B[0].length;
+    const out = [];
+    for (let i = 0; i < ra; i++) {
+      const row = [];
+      for (let j = 0; j < cb; j++) row.push(F_ZERO);
+      out.push(row);
+    }
+    for (let i = 0; i < ra; i++) {
+      for (let k = 0; k < A[0].length; k++) {
+        const x = A[i][k];
+        if (x.isZero()) continue;
+        for (let j = 0; j < cb; j++) {
+          if (!B[k][j].isZero()) out[i][j] = out[i][j].add(x.mul(B[k][j]));
+        }
+      }
+    }
+    return out;
+  }
+
+  function coreTranspose(A) {
+    const out = [];
+    for (let j = 0; j < A[0].length; j++) {
+      const row = [];
+      for (let i = 0; i < A.length; i++) row.push(A[i][j]);
+      out.push(row);
+    }
+    return out;
+  }
+
+  function coreScalarMul(A, k) {
+    return A.map((row) => row.map((v) => v.mul(k)));
+  }
+
+  function coreTrace(A, name) {
+    requireSquareCore(A, name);
+    let total = F_ZERO;
+    for (let i = 0; i < A.length; i++) total = total.add(A[i][i]);
+    return total;
+  }
+
+  function identityFrac(n) {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const row = [];
+      for (let j = 0; j < n; j++) row.push(i === j ? F_ONE : F_ZERO);
+      out.push(row);
+    }
+    return out;
+  }
+
+  /* =========================================================================
+   * 精确核心：行列式 / 逆 / 秩 / 行最简形
+   * ========================================================================= */
+
+  function detFrac(a) {
+    const n = a.length;
+    const m = a.map((row) => row.slice());
+    let sign = F_ONE;
+    let result = F_ONE;
+    for (let i = 0; i < n; i++) {
+      let pivot = -1;
+      for (let r = i; r < n; r++) {
+        if (!m[r][i].isZero()) {
+          pivot = r;
+          break;
+        }
+      }
+      if (pivot < 0) return F_ZERO;
+      if (pivot !== i) {
+        const t = m[i];
+        m[i] = m[pivot];
+        m[pivot] = t;
+        sign = sign.neg();
+      }
+      const pv = m[i][i];
+      result = result.mul(pv);
+      for (let r = i + 1; r < n; r++) {
+        if (m[r][i].isZero()) continue;
+        const f = m[r][i].div(pv);
+        for (let c = i; c < n; c++) {
+          m[r][c] = m[r][c].sub(f.mul(m[i][c]));
+        }
+      }
+    }
+    return sign.mul(result);
+  }
+
+  function inverseFrac(a, name) {
+    const n = a.length;
+    const m = a.map((row) => row.slice());
+    const inv = identityFrac(n);
+    for (let i = 0; i < n; i++) {
+      let pivot = -1;
+      for (let r = i; r < n; r++) {
+        if (!m[r][i].isZero()) {
+          pivot = r;
+          break;
+        }
+      }
+      if (pivot < 0) {
+        fail(name + ' 不可逆：行列式为 0（第 ' + (i + 1) + ' 列找不到主元）。');
+      }
+      if (pivot !== i) {
+        let t = m[i];
+        m[i] = m[pivot];
+        m[pivot] = t;
+        t = inv[i];
+        inv[i] = inv[pivot];
+        inv[pivot] = t;
+      }
+      const pv = m[i][i];
+      if (!pv.isOne()) {
+        for (let j = 0; j < n; j++) {
+          m[i][j] = m[i][j].div(pv);
+          inv[i][j] = inv[i][j].div(pv);
+        }
+      }
+      for (let r = 0; r < n; r++) {
+        if (r === i || m[r][i].isZero()) continue;
+        const f = m[r][i];
+        for (let j = 0; j < n; j++) {
+          m[r][j] = m[r][j].sub(f.mul(m[i][j]));
+          inv[r][j] = inv[r][j].sub(f.mul(inv[i][j]));
+        }
+      }
+    }
+    return inv;
+  }
+
+  function rankFrac(a) {
+    const m = a.map((row) => row.slice());
+    const rows = m.length;
+    const cols = m[0].length;
+    let row = 0;
+    for (let col = 0; col < cols; col++) {
+      let pivot = -1;
+      for (let r = row; r < rows; r++) {
+        if (!m[r][col].isZero()) {
+          pivot = r;
+          break;
+        }
+      }
+      if (pivot < 0) continue;
+      const t = m[row];
+      m[row] = m[pivot];
+      m[pivot] = t;
+      const pv = m[row][col];
+      for (let r = row + 1; r < rows; r++) {
+        if (m[r][col].isZero()) continue;
+        const f = m[r][col].div(pv);
+        for (let c = col; c < cols; c++) {
+          m[r][c] = m[r][c].sub(f.mul(m[row][c]));
+        }
+      }
+      row++;
+      if (row === rows) break;
+    }
+    return row;
+  }
+
+  function rrefFrac(m, ncols) {
+    const r = m.map((row) => row.slice());
+    const rows = r.length;
+    const cols = r[0].length;
+    if (ncols === undefined || ncols === null) ncols = cols;
+    const steps = [];
+    let row = 0;
+    for (let col = 0; col < ncols; col++) {
+      let pivot = -1;
+      for (let i = row; i < rows; i++) {
+        if (!r[i][col].isZero()) {
+          pivot = i;
+          break;
+        }
+      }
+      if (pivot < 0) continue;
+      if (pivot !== row) {
+        const t = r[row];
+        r[row] = r[pivot];
+        r[pivot] = t;
+        steps.push('交换第 ' + (row + 1) + ' 行与第 ' + (pivot + 1) + ' 行');
+      }
+      const pv = r[row][col];
+      if (!pv.isOne()) {
+        for (let j = 0; j < cols; j++) r[row][j] = r[row][j].div(pv);
+        steps.push('第 ' + (row + 1) + ' 行 除以 ' + fmt(pv));
+      }
+      for (let i = 0; i < rows; i++) {
+        if (i === row || r[i][col].isZero()) continue;
+        const f = r[i][col];
+        for (let j = 0; j < cols; j++) r[i][j] = r[i][j].sub(f.mul(r[row][j]));
+        if (f.isOne()) {
+          steps.push('第 ' + (i + 1) + ' 行 ← 第 ' + (i + 1) + ' 行 − 第 ' + (row + 1) + ' 行');
+        } else if (f.eq(F_MINUS_ONE)) {
+          steps.push('第 ' + (i + 1) + ' 行 ← 第 ' + (i + 1) + ' 行 + 第 ' + (row + 1) + ' 行');
+        } else {
+          steps.push('第 ' + (i + 1) + ' 行 ← 第 ' + (i + 1) + ' 行 − (' + fmt(f) +
+            ') × 第 ' + (row + 1) + ' 行');
+        }
+      }
+      row++;
+      if (row === rows) break;
+    }
+    return { R: r, steps: steps };
+  }
+
+  /* =========================================================================
+   * 精确核心：线性方程组
+   * ========================================================================= */
+
+  function solveFrac(a, b) {
+    const rows = a.length;
+    const cols = a[0].length;
+    if (b.length !== rows) {
+      fail('方程组要求 b 有 ' + rows + ' 个数（A 的行数），现在有 ' + b.length + ' 个。');
+    }
+    const aug = [];
+    for (let i = 0; i < rows; i++) {
+      const row = a[i].slice();
+      row.push(b[i]);
+      aug.push(row);
+    }
+    const rr = rrefFrac(aug, cols);
+    const r = rr.R;
+    const steps = rr.steps;
+
+    for (let i = 0; i < rows; i++) {
+      let allZero = true;
+      for (let j = 0; j < cols; j++) {
+        if (!r[i][j].isZero()) {
+          allZero = false;
+          break;
+        }
+      }
+      if (allZero && !r[i][cols].isZero()) {
+        return {
+          status: 'none',
+          rref: r,
+          steps: steps,
+          rank: rankFrac(a),
+        };
+      }
+    }
+
+    const pivots = [];
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < cols; j++) {
+        if (!r[i][j].isZero()) {
+          pivots.push([i, j]);
+          break;
+        }
+      }
+    }
+    const pivotCols = pivots.map((p) => p[1]);
+    const freeCols = [];
+    for (let j = 0; j < cols; j++) if (pivotCols.indexOf(j) < 0) freeCols.push(j);
+
+    if (freeCols.length === 0) {
+      const x = [];
+      for (let j = 0; j < cols; j++) x.push(F_ZERO);
+      for (const p of pivots) x[p[1]] = r[p[0]][cols];
+      return {
+        status: 'unique',
+        solution: x,
+        rref: r,
+        steps: steps,
+        rank: pivots.length,
+      };
+    }
+
+    const particular = [];
+    for (let j = 0; j < cols; j++) particular.push(F_ZERO);
+    for (const p of pivots) particular[p[1]] = r[p[0]][cols];
+
+    const basis = [];
+    for (const f of freeCols) {
+      const v = [];
+      for (let j = 0; j < cols; j++) v.push(F_ZERO);
+      v[f] = F_ONE;
+      for (const p of pivots) v[p[1]] = r[p[0]][f].neg();
+      basis.push(v);
+    }
+
+    return {
+      status: 'infinite',
+      particular: particular,
+      basis: basis,
+      freeCols: freeCols,
+      rref: r,
+      steps: steps,
+      rank: pivots.length,
+    };
+  }
+
+  function plainCoreSolve(res) {
+    const out = { status: res.status };
+    if (res.solution) out.solution = plainMatrix([res.solution])[0];
+    if (res.particular) out.particular = plainMatrix([res.particular])[0];
+    if (res.basis) out.basis = plainMatrix(res.basis);
+    if (res.freeCols) out.freeCols = res.freeCols.slice();
+    out.rref = plainMatrix(res.rref);
+    out.steps = res.steps.slice();
+    out.rank = res.rank;
+    return out;
+  }
+
+  /* =========================================================================
+   * 精确核心：矩阵幂
+   * ========================================================================= */
+
+  function coreMatpow(a, k, name) {
+    const n = a.length;
+    requireSquareCore(a, name);
+    k = Number(k);
+    if (!Number.isInteger(k)) fail('幂次必须是整数。');
+    if (k < 0) return coreMatpow(inverseFrac(a, name), -k, name);
+    let result = identityFrac(n);
+    let base = a.map((row) => row.slice());
+    while (k > 0) {
+      if (k & 1) result = coreMul(result, base);
+      base = coreMul(base, base);
+      k = Math.floor(k / 2);
+    }
+    return result;
+  }
+
+  /* =========================================================================
+   * 符号矩阵基础运算
+   * ========================================================================= */
+
+  function ratMatrix(M) {
+    return M.map((row) => row.map((v) => asRat(v)));
+  }
+
+  function symAdd(A, B) {
+    requireSameShapeSym(A, B, '矩阵加法');
+    const out = [];
+    for (let i = 0; i < A.length; i++) {
+      const row = [];
+      for (let j = 0; j < A[0].length; j++) row.push(A[i][j].add(B[i][j]));
+      out.push(row);
+    }
+    return out;
+  }
+
+  function symSub(A, B) {
+    requireSameShapeSym(A, B, '矩阵减法');
+    const out = [];
+    for (let i = 0; i < A.length; i++) {
+      const row = [];
+      for (let j = 0; j < A[0].length; j++) row.push(A[i][j].sub(B[i][j]));
+      out.push(row);
+    }
+    return out;
+  }
+
+  function symMul(A, B) {
+    requireMulSym(A, B);
+    const out = [];
+    for (let i = 0; i < A.length; i++) {
+      const row = [];
+      for (let j = 0; j < B[0].length; j++) {
+        let acc = Rat.zero();
+        for (let k = 0; k < A[0].length; k++) acc = acc.add(A[i][k].mul(B[k][j]));
+        row.push(acc);
+      }
+      out.push(row);
+    }
+    return out;
+  }
+
+  function symScalar(A, k) {
+    return A.map((row) => row.map((v) => v.mul(k)));
+  }
+
+  function symTrace(A) {
+    if (A.length !== A[0].length) fail('只有方阵才有迹。');
+    let total = Rat.zero();
+    for (let i = 0; i < A.length; i++) total = total.add(A[i][i]);
+    return total;
+  }
+
+  function symTranspose(A) {
+    const out = [];
+    for (let j = 0; j < A[0].length; j++) {
+      const row = [];
+      for (let i = 0; i < A.length; i++) row.push(A[i][j]);
+      out.push(row);
+    }
+    return out;
+  }
+
+  function symMatpow(A, p) {
+    requireSquareSym(A, '矩阵的幂');
+    p = Number(p);
+    if (!Number.isInteger(p)) fail('幂次必须是整数。');
+    if (p < 0) return symMatpow(symInverse(A), -p);
+    const n = A.length;
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const row = [];
+      for (let j = 0; j < n; j++) row.push(i === j ? Rat.one() : Rat.zero());
+      out.push(row);
+    }
+    let result = out;
+    for (let i = 0; i < p; i++) result = symMul(result, A);
+    return result;
+  }
+
+  function submatrixRat(M, skipR, skipC) {
+    const out = [];
+    for (let i = 0; i < M.length; i++) {
+      if (i === skipR) continue;
+      const row = [];
+      for (let j = 0; j < M[0].length; j++) {
+        if (j === skipC) continue;
+        row.push(M[i][j]);
+      }
+      out.push(row);
+    }
+    return out;
+  }
+
+  function symDetRat(R) {
+    const n = R.length;
+    if (n === 0) fail('空矩阵没有行列式。');
+    if (n === 1) return R[0][0];
+    if (n === 2) return R[0][0].mul(R[1][1]).sub(R[0][1].mul(R[1][0]));
+    let bestR = 0;
+    let bestZeros = -1;
+    for (let i = 0; i < n; i++) {
+      let zeros = 0;
+      for (let j = 0; j < n; j++) if (R[i][j].isZero()) zeros++;
+      if (zeros > bestZeros) {
+        bestR = i;
+        bestZeros = zeros;
+      }
+    }
+    if (bestZeros === n) return Rat.zero();
+    let total = Rat.zero();
+    for (let j = 0; j < n; j++) {
+      const v = R[bestR][j];
+      if (v.isZero()) continue;
+      const sub = submatrixRat(R, bestR, j);
+      let term = v.mul(symDetRat(sub));
+      if ((bestR + j) % 2) term = term.neg();
+      total = total.add(term);
+    }
+    return total;
+  }
+
+  function symDet(M) {
+    requireSquareSym(M, '行列式');
+    return symDetRat(ratMatrix(M));
+  }
+
+  function symInverse(M) {
+    requireSquareSym(M, '逆矩阵');
+    const R = ratMatrix(M);
+    const n = R.length;
+    const D = symDetRat(R);
+    if (D.isZero()) fail('A 不可逆：行列式恒为 0。');
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const row = [];
+      for (let j = 0; j < n; j++) {
+        const sub = submatrixRat(R, j, i);
+        let cof = sub.length === 0 ? Rat.one() : symDetRat(sub);
+        if ((i + j) % 2) cof = cof.neg();
+        row.push(cof.div(D));
+      }
+      out.push(row);
+    }
+    return out;
+  }
+
+  function symRank(M) {
+    const R = ratMatrix(M);
+    const rows = R.length;
+    const cols = R[0].length;
+    let r = 0;
+    for (let c = 0; c < cols; c++) {
+      let pivot = -1;
+      for (let i = r; i < rows; i++) {
+        if (!R[i][c].isZero()) {
+          pivot = i;
+          break;
+        }
+      }
+      if (pivot < 0) continue;
+      const t = R[r];
+      R[r] = R[pivot];
+      R[pivot] = t;
+      const pv = R[r][c];
+      for (let j = 0; j < cols; j++) R[r][j] = R[r][j].div(pv);
+      for (let i = 0; i < rows; i++) {
+        if (i === r || R[i][c].isZero()) continue;
+        const f = R[i][c];
+        for (let j = 0; j < cols; j++) R[i][j] = R[i][j].sub(f.mul(R[r][j]));
+      }
+      r++;
+      if (r === rows) break;
+    }
+    return r;
+  }
+
+  function symRrefEx(M) {
+    const R = ratMatrix(M);
+    const rows = R.length;
+    const cols = R[0].length;
+    const steps = [];
+    const divisors = [];
+    let r = 0;
+    for (let c = 0; c < cols; c++) {
+      let pivot = -1;
+      for (let i = r; i < rows; i++) {
+        if (!R[i][c].isZero()) {
+          pivot = i;
+          break;
+        }
+      }
+      if (pivot < 0) continue;
+      if (pivot !== r) {
+        const t = R[r];
+        R[r] = R[pivot];
+        R[pivot] = t;
+        steps.push('交换第 ' + (r + 1) + ' 行和第 ' + (pivot + 1) + ' 行');
+      }
+      const pv = R[r][c];
+      if (!(pv.isConst() && pv.const().isOne())) {
+        if (!pv.isConst()) divisors.push(pv);
+        for (let j = 0; j < cols; j++) R[r][j] = R[r][j].div(pv);
+        steps.push('第 ' + (r + 1) + ' 行除以 ' + ratStr(pv));
+      }
+      for (let i = 0; i < rows; i++) {
+        if (i === r) continue;
+        const factor = R[i][c];
+        if (factor.isZero()) continue;
+        for (let j = 0; j < cols; j++) R[i][j] = R[i][j].sub(factor.mul(R[r][j]));
+        steps.push('第 ' + (i + 1) + ' 行 ← 第 ' + (i + 1) + ' 行 − (' + ratStr(factor) +
+          ') × 第 ' + (r + 1) + ' 行');
+      }
+      r++;
+      if (r === rows) break;
+    }
+    return { R: R, steps: steps, divisors: divisors };
+  }
+
+  function symRref(M) {
+    const out = symRrefEx(M);
+    return { matrix: out.R, steps: out.steps };
+  }
+
+  /* =========================================================================
+   * 符号：行阶梯形（只做安全行变换，保留参数主元）
+   * ========================================================================= */
+
+  function symEchelon(M) {
+    const R = ratMatrix(M);
+    const rows = R.length;
+    const cols = R[0].length;
+    const steps = [];
+    const pending = [];
+    let r = 0;
+    for (let c = 0; c < cols; c++) {
+      if (r >= rows) break;
+      let constPivot = -1;
+      for (let i = r; i < rows; i++) {
+        if (R[i][c].isConst() && !R[i][c].isZero()) {
+          constPivot = i;
+          break;
+        }
+      }
+      if (constPivot >= 0) {
+        if (constPivot !== r) {
+          const t = R[r];
+          R[r] = R[constPivot];
+          R[constPivot] = t;
+          steps.push('交换第 ' + (r + 1) + ' 行和第 ' + (constPivot + 1) + ' 行');
+        }
+        const pv = R[r][c];
+        if (!pv.const().isOne()) {
+          for (let j = 0; j < cols; j++) R[r][j] = R[r][j].div(pv);
+          steps.push('第 ' + (r + 1) + ' 行除以 ' + ratStr(pv));
+        }
+        for (let i = r + 1; i < rows; i++) {
+          const f = R[i][c];
+          if (f.isZero()) continue;
+          for (let j = 0; j < cols; j++) R[i][j] = R[i][j].sub(f.mul(R[r][j]));
+          steps.push('第 ' + (i + 1) + ' 行 ← 第 ' + (i + 1) + ' 行 − (' + ratStr(f) +
+            ') × 第 ' + (r + 1) + ' 行');
+        }
+        r++;
+        continue;
+      }
+      let nz = -1;
+      for (let i = r; i < rows; i++) {
+        if (!R[i][c].isZero()) {
+          nz = i;
+          break;
+        }
+      }
+      if (nz < 0) continue;
+      if (nz !== r) {
+        const t = R[r];
+        R[r] = R[nz];
+        R[nz] = t;
+        steps.push('交换第 ' + (r + 1) + ' 行和第 ' + (nz + 1) + ' 行');
+      }
+      pending.push({ row: r, col: c, value: R[r][c] });
+      steps.push('第 ' + (r + 1) + ' 行第 ' + (c + 1) + ' 列是 ' + ratStr(R[r][c]) +
+        '：留着它，不除以它（否则要先假设它不为 0）');
+      r++;
+    }
+
+    for (let c = 0; c < cols; c++) {
+      for (let i = 0; i < rows; i++) {
+        const row = R[i];
+        let first = -1;
+        for (let j = 0; j < cols; j++) {
+          if (!row[j].isZero()) {
+            first = j;
+            break;
+          }
+        }
+        if (first !== c) continue;
+        if (!(row[c].isConst() && row[c].const().isOne())) continue;
+        for (let k = 0; k < rows; k++) {
+          if (k === i) continue;
+          const f = R[k][c];
+          if (f.isZero()) continue;
+          for (let j = 0; j < cols; j++) R[k][j] = R[k][j].sub(f.mul(row[j]));
+          steps.push('第 ' + (k + 1) + ' 行 ← 第 ' + (k + 1) + ' 行 − (' + ratStr(f) +
+            ') × 第 ' + (i + 1) + ' 行');
+        }
+      }
+    }
+    return { matrix: R, steps: steps, pending: pending };
+  }
+
+  /* =========================================================================
+   * 求根 / 因式分解
+   * ========================================================================= */
+
+  function isqrtBig(n) {
+    if (n < 0n) fail('负数不能开平方。');
+    return bSqrtFloor(n);
+  }
+
+  function sqrtFraction(v) {
+    if (v.sign() < 0) return null;
+    const n = isqrtBig(v.n);
+    if (n * n !== v.n) return null;
+    const d = isqrtBig(v.d);
+    if (d * d !== v.d) return null;
+    return new Frac(n, d);
+  }
+
+  function rationalGCD(a, b) {
+    a = bAbs(a);
+    b = bAbs(b);
+    while (b) {
+      const t = a % b;
+      a = b;
+      b = t;
+    }
+    return a || 1n;
+  }
+
+  function divisorsBig(n) {
+    n = bAbs(n);
+    if (n === 0n) return [1n];
+    const out = [];
+    const seen = new Set();
+    let i = 1n;
+    let guard = 0;
+    while (i * i <= n) {
+      if (n % i === 0n) {
+        const j = n / i;
+        for (const v of [i, j]) {
+          const key = v.toString();
+          if (!seen.has(key)) {
+            seen.add(key);
+            out.push(v);
+          }
+        }
+      }
+      i++;
+      guard++;
+      if (guard > 2000000) break;
+    }
+    if (i * i <= n) {
+      const key = n.toString();
+      if (!seen.has(key)) out.push(n);
+    }
+    out.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    return out;
+  }
+
+  function evalCoeffs(c, x) {
+    let acc = F_ZERO;
+    for (let i = c.length - 1; i >= 0; i--) acc = acc.mul(x).add(c[i]);
+    return acc;
+  }
+
+  function deflate(c, r) {
+    const n = c.length - 1;
+    const out = [];
+    for (let i = 0; i < n; i++) out.push(F_ZERO);
+    let carry = F_ZERO;
+    for (let i = n - 1; i >= 0; i--) {
+      carry = c[i + 1].add(carry.mul(r));
+      out[i] = carry;
+    }
+    while (out.length > 1 && out[out.length - 1].isZero()) out.pop();
+    return out;
+  }
+
+  function rationalRoots(coeffs) {
+    const c = coeffs.map((v) => v);
+    let integ = 1n;
+    for (const v of c) {
+      const den = v.d;
+      integ = integ * den / rationalGCD(integ, den);
+    }
+    const ints = c.map((v) => v.n * (integ / v.d));
+    if (ints.length === 0) return [];
+    const lead = bAbs(ints[ints.length - 1]);
+    const konst = bAbs(ints[0]);
+    if (konst === 0n) return [F_ZERO];
+    const ps = divisorsBig(konst);
+    const qs = divisorsBig(lead);
+    const seen = [];
+    for (const p of ps) {
+      for (const q of qs) {
+        for (const sign of [1n, -1n]) {
+          const r = new Frac(sign * p, q);
+          let dup = false;
+          for (const s of seen) {
+            if (s.eq(r)) {
+              dup = true;
+              break;
+            }
+          }
+          if (dup) continue;
+          if (evalCoeffs(c, r).isZero()) seen.push(r);
+        }
+      }
+    }
+    seen.sort((a, b) => a.cmp(b));
+    return seen;
+  }
+
+  function factorRational(coeffs) {
+    const c = coeffs.slice();
+    while (c.length && c[0].isZero()) c.shift();
+    if (c.length === 0) return { factor: null, rest: null };
+    const konst = c[0];
+    const normalized = c.map((v) => v.div(konst));
+    const factors = [];
+    const roots = rationalRoots(normalized);
+    let work = normalized;
+    for (const r of roots) {
+      let mult = 0;
+      while (work.length > 1 && evalCoeffs(work, r).isZero()) {
+        work = deflate(work, r);
+        mult++;
+      }
+      factors.push({ root: r, mult: mult });
+    }
+    return { factor: { const: konst, factors: factors }, rest: work };
+  }
+
+  function factorUnivariate(ratLike, name) {
+    const r = asRat(ratLike);
+    if (!r.d.isConst()) return null;
+    const p = r.n;
+    const coeffPolys = p.coeffsOf(name);
+    const polyCoeffs = [];
+    for (const c of coeffPolys) {
+      if (!c.isConst()) return null;
+      polyCoeffs.push(c.constant());
+    }
+    while (polyCoeffs.length && polyCoeffs[polyCoeffs.length - 1].isZero()) polyCoeffs.pop();
+    if (polyCoeffs.length <= 1) return null;
+    const fr = factorRational(polyCoeffs);
+    if (fr.rest !== null && fr.rest.length > 1) return null;
+    return fr.factor;
+  }
+
+  function factoredTextInternal(factored, name) {
+    if (!factored) return null;
+    if (!factored.factors.length) return null;
+    const parts = [];
+    const konst = factored.const;
+    if (!konst.isOne()) {
+      parts.push(konst.d === 1n ? konst.n.toString() : '(' + coefText(konst) + ')');
+    }
+    for (const item of factored.factors) {
+      const root = item.root;
+      const body = root.sign() >= 0
+        ? '(' + name + ' − ' + coefText(root.abs()) + ')'
+        : '(' + name + ' + ' + coefText(root.abs()) + ')';
+      if (item.mult === 1) {
+        parts.push(body);
+      } else {
+        let sup = '';
+        for (const ch of String(item.mult)) sup += SUPER[ch] !== undefined ? SUPER[ch] : ch;
+        parts.push(body + sup);
+      }
+    }
+    return parts.join('').replace(/-/g, '−');
+  }
+
+  /* 数值多项式求根：Durand–Kerner。coeffs 低次在前。 */
+  function polyRootsNumeric(coeffsFrac) {
+    let c = coeffsFrac.slice();
+    while (c.length && c[c.length - 1].isZero()) c.pop();
+    if (c.length <= 1) return [];
+    const n = c.length - 1;
+    const lead = c[n].toNumber();
+    const co = c.map((v) => v.toNumber() / lead);
+    if (n === 1) return [{ re: -co[0], im: 0 }];
+
+    let maxC = 0;
+    for (let i = 0; i < n; i++) maxC = Math.max(maxC, Math.abs(co[i]));
+    const radius = 1 + maxC;
+    const roots = [];
+    for (let k = 0; k < n; k++) {
+      const ang = (2 * Math.PI * k) / n + 0.4;
+      roots.push({ re: radius * Math.cos(ang), im: radius * Math.sin(ang) });
+    }
+
+    function peval(z) {
+      let acc = { re: 0, im: 0 };
+      for (let i = n; i >= 0; i--) {
+        acc = cmul(acc, z);
+        acc = { re: acc.re + co[i], im: acc.im };
+      }
+      return acc;
+    }
+
+    for (let iter = 0; iter < 1000; iter++) {
+      let maxDelta = 0;
+      for (let k = 0; k < n; k++) {
+        let num = peval(roots[k]);
+        let den = { re: 1, im: 0 };
+        for (let j = 0; j < n; j++) {
+          if (j === k) continue;
+          den = cmul(den, csub(roots[k], roots[j]));
+        }
+        if (Math.abs(den.re) + Math.abs(den.im) < 1e-300) continue;
+        const delta = cdiv(num, den);
+        roots[k] = csub(roots[k], delta);
+        maxDelta = Math.max(maxDelta, Math.hypot(delta.re, delta.im));
+      }
+      if (maxDelta < 1e-14) break;
+    }
+    return roots.map((z) => ({ re: z.re, im: z.im }));
+  }
+
+  function rootsOfInternal(ratLike, name) {
+    const r = asRat(ratLike);
+    const p = r.n;
+    if (name === undefined || name === null) {
+      const syms = Array.from(p.symbols()).sort();
+      if (syms.length !== 1) {
+        fail('要解的参数应只有一个，现在检测到 ' + (syms.join('、') || '0') + '。');
+      }
+      name = syms[0];
+    }
+    const coeffPolys = p.coeffsOf(name);
+    const coeffs = [];
+    for (const c of coeffPolys) {
+      if (!c.isConst()) {
+        fail('行列式里除了 ' + name + ' 还有别的参数，请先把其他参数代成数字。');
+      }
+      coeffs.push(c.constant());
+    }
+    while (coeffs.length > 1 && coeffs[coeffs.length - 1].isZero()) coeffs.pop();
+    const exact = coeffs.length > 1 ? rationalRoots(coeffs) : [];
+    let rest = coeffs.slice();
+    for (const root of exact) {
+      while (rest.length > 1 && evalCoeffs(rest, root).isZero()) rest = deflate(rest, root);
+    }
+    while (rest.length > 1 && rest[rest.length - 1].isZero()) rest.pop();
+
+    const approx = [];
+    if (rest.length > 1) {
+      if (rest.length === 3) {
+        const a = rest[2];
+        const b = rest[1];
+        const cc = rest[0];
+        const disc = b.mul(b).sub(a.mul(cc).mul(new Frac(4n, 1n)));
+        if (disc.sign() >= 0) {
+          const sq = sqrtFraction(disc);
+          if (sq) {
+            const r1 = b.neg().add(sq).div(a.mul(new Frac(2n, 1n)));
+            const r2 = b.neg().sub(sq).div(a.mul(new Frac(2n, 1n)));
+            for (const v of [r1, r2]) {
+              let dup = false;
+              for (const e of exact) if (e.eq(v)) dup = true;
+              if (!dup) exact.push(v);
+            }
+          } else {
+            const sd = Math.sqrt(disc.toNumber());
+            const den = a.toNumber() * 2;
+            approx.push({ re: (-b.toNumber() + sd) / den, im: 0 });
+            approx.push({ re: (-b.toNumber() - sd) / den, im: 0 });
+          }
+        } else {
+          const re = b.neg().div(a.mul(new Frac(2n, 1n))).toNumber();
+          const im = Math.sqrt(-disc.toNumber()) / (a.toNumber() * 2);
+          approx.push({ re: re, im: im });
+          approx.push({ re: re, im: -im });
+        }
+      } else {
+        for (const z of polyRootsNumeric(rest)) approx.push(z);
+      }
+    }
+    exact.sort((a, b) => a.cmp(b));
+    return {
+      name: name,
+      values: exact,
+      approx: approx,
+      degree: coeffs.length - 1,
+    };
+  }
+
+  /* =========================================================================
+   * 参数取值导致的分情况（行最简形 / 秩）
+   * ========================================================================= */
+
+  function divisorConditions(divisors) {
+    const exact = [];
+    const approx = [];
+    const skipped = [];
+    for (const d of divisors) {
+      if (d.isConst()) continue;
+      let info;
+      try {
+        info = rootsOfInternal(d);
+      } catch (e) {
+        if (!(e instanceof LAError)) throw e;
+        const text = polyStr(asRat(d).n);
+        if (skipped.indexOf(text) < 0) skipped.push(text);
+        continue;
+      }
+      for (const v of info.values) {
+        let dup = false;
+        for (const item of exact) {
+          if (item[0] === info.name && item[1].eq(v)) {
+            dup = true;
+            break;
+          }
+        }
+        if (!dup) exact.push([info.name, v]);
+      }
+      for (const z of info.approx) {
+        if (Math.abs(z.im) < 1e-12) {
+          let dup = false;
+          for (const item of approx) {
+            if (item[0] === info.name && Math.abs(item[1] - z.re) < 1e-12) {
+              dup = true;
+              break;
+            }
+          }
+          if (!dup) approx.push([info.name, z.re]);
+        }
+      }
+    }
+    return { exact: exact, approx: approx, skipped: skipped };
+  }
+
+  function evalCellAt(v, env) {
+    if (v instanceof Frac) return v;
+    return v.eval(env);
+  }
+
+  function casesFor(M, divisors) {
+    const cond = divisorConditions(divisors);
+    const cases = [];
+    for (const item of cond.exact) {
+      const name = item[0];
+      const val = item[1];
+      const env = {};
+      env[name] = val;
+      let num;
+      try {
+        num = M.map((row) => row.map((v) => evalCellAt(v, env)));
+      } catch (e) {
+        continue;
+      }
+      cases.push({
+        param: name,
+        value: val,
+        rank: rankFrac(num),
+        rref: rrefFrac(num, undefined).R,
+      });
+    }
+    return { cases: cases, approx: cond.approx, skipped: cond.skipped };
+  }
+
+  function symRrefCases(M) {
+    const ex = symRrefEx(M);
+    const cf = casesFor(M, ex.divisors);
+    return {
+      matrix: ex.R,
+      steps: ex.steps,
+      cases: cf.cases,
+      approx: cf.approx,
+      skipped: cf.skipped,
+    };
+  }
+
+  function symRankCases(M) {
+    const ex = symRrefEx(M);
+    const cf = casesFor(M, ex.divisors);
+    return {
+      rank: symRank(M),
+      cases: cf.cases,
+      approx: cf.approx,
+      skipped: cf.skipped,
+    };
+  }
+
+  /* =========================================================================
+   * 含参数的线性方程组
+   * ========================================================================= */
+
+  function symSolve(A, b) {
+    if (A.length !== b.length) {
+      fail('方程组不匹配：A 有 ' + A.length + ' 行，b 有 ' + b.length + ' 个分量。');
+    }
+    const R = ratMatrix(A);
+    const bR = b.map((v) => asRat(v));
+    const params = [];
+    const paramSet = new Set();
+    for (const row of R) {
+      for (const v of row) {
+        for (const name of v.symbols()) paramSet.add(name);
+      }
+    }
+    for (const v of bR) {
+      for (const name of v.symbols()) paramSet.add(name);
+    }
+    for (const name of Array.from(paramSet).sort()) params.push(name);
+
+    const square = R.length === R[0].length;
+    const D = square ? symDetRat(R) : null;
+    const info = {
+      generic: true,
+      param: null,
+      detExpr: null,
+      detRoots: null,
+      cases: [],
+    };
+
+    if (square && D !== null && !D.isZero()) {
+      const n = R.length;
+      const sol = [];
+      for (let i = 0; i < n; i++) {
+        let acc = Rat.zero();
+        for (let j = 0; j < n; j++) {
+          const sub = submatrixRat(R, j, i);
+          let cof = sub.length === 0 ? Rat.one() : symDetRat(sub);
+          if ((i + j) % 2) cof = cof.neg();
+          acc = acc.add(cof.mul(bR[j]));
+        }
+        sol.push(acc.div(D));
+      }
+      info.status = 'unique';
+      info.solution = sol;
+      if (params.length === 1) {
+        const name = params[0];
+        info.param = name;
+        info.detExpr = D;
+        const roots = rootsOfInternal(D, name);
+        info.detRoots = roots;
+        for (const root of roots.values) {
+          const env = {};
+          env[name] = root;
+          const M = substituteRats(A, env);
+          const vb = substituteRats(b.map((v) => [v]), env);
+          const caseRes = solveFrac(
+            M.map((row) => row.map((v) => (v instanceof Rat ? v.const() : v))),
+            vb.map((row) => (row[0] instanceof Rat ? row[0].const() : row[0]))
+          );
+          info.cases.push({ value: root, result: caseRes });
+        }
+      }
+      return info;
+    }
+
+    const rows = R.length;
+    const cols = R[0].length;
+    const aug = [];
+    for (let i = 0; i < rows; i++) {
+      const row = R[i].slice();
+      row.push(bR[i]);
+      aug.push(row);
+    }
+    const pivots = [];
+    let r = 0;
+    for (let c = 0; c < cols; c++) {
+      let pivot = -1;
+      for (let i = r; i < rows; i++) {
+        if (!aug[i][c].isZero()) {
+          pivot = i;
+          break;
+        }
+      }
+      if (pivot < 0) continue;
+      const t = aug[r];
+      aug[r] = aug[pivot];
+      aug[pivot] = t;
+      const pv = aug[r][c];
+      for (let j = 0; j < cols + 1; j++) aug[r][j] = aug[r][j].div(pv);
+      for (let i = 0; i < rows; i++) {
+        if (i === r || aug[i][c].isZero()) continue;
+        const factor = aug[i][c];
+        for (let j = 0; j < cols + 1; j++) aug[i][j] = aug[i][j].sub(factor.mul(aug[r][j]));
+      }
+      pivots.push(c);
+      r++;
+      if (r === rows) break;
+    }
+    for (let i = r; i < rows; i++) {
+      let allZero = true;
+      for (let j = 0; j < cols; j++) {
+        if (!aug[i][j].isZero()) {
+          allZero = false;
+          break;
+        }
+      }
+      if (allZero && !aug[i][cols].isZero()) {
+        info.status = 'none';
+        return info;
+      }
+    }
+    const free = [];
+    for (let c = 0; c < cols; c++) if (pivots.indexOf(c) < 0) free.push(c);
+
+    const particular = [];
+    for (let c = 0; c < cols; c++) particular.push(Rat.zero());
+    for (let k = 0; k < pivots.length; k++) particular[pivots[k]] = aug[k][cols];
+
+    const basis = [];
+    for (const f of free) {
+      const vec = [];
+      for (let c = 0; c < cols; c++) vec.push(Rat.zero());
+      vec[f] = Rat.one();
+      for (let k = 0; k < pivots.length; k++) vec[pivots[k]] = aug[k][f].neg();
+      basis.push(vec);
+    }
+
+    info.status = free.length > 0 ? 'infinite' : 'unique';
+    info.particular = particular;
+    info.basis = basis;
+    info.rank = pivots.length;
+    if (free.length === 0) {
+      const solution = [];
+      for (let c = 0; c < cols; c++) solution.push(particular[c]);
+      info.solution = solution;
+    }
+
+    if (square) {
+      info.param = params.length === 1 ? params[0] : null;
+      info.detExpr = D;
+      if (params.length === 1) {
+        info.detRoots = rootsOfInternal(D, params[0]);
+      }
+    }
+    return info;
+  }
+
+  function substituteRats(M, subs) {
+    return M.map((row) => row.map((v) => {
+      if (v instanceof Rat) {
+        if (v.symbols().size === 0) return v;
+        return new Rat(Poly.fromConst(v.eval(subs)));
+      }
+      return v;
+    }));
+  }
+
+  function plainSymSolve(info) {
+    const out = {
+      status: info.status,
+      generic: info.generic,
+      param: info.param,
+      detExpr: info.detExpr ? plainScalar(info.detExpr) : null,
+      detRoots: info.detRoots ? plainRoots(info.detRoots) : null,
+      cases: info.cases.map((c) => ({
+        value: plainFrac(c.value),
+        result: plainCoreSolve(c.result),
+      })),
+    };
+    if (info.solution) out.solution = plainMatrix([info.solution])[0];
+    if (info.particular) out.particular = plainMatrix([info.particular])[0];
+    if (info.basis) out.basis = plainMatrix(info.basis);
+    if (info.freeCols) out.freeCols = info.freeCols.slice();
+    if (info.rank !== undefined) out.rank = info.rank;
+    return out;
+  }
+
+  /* =========================================================================
+   * 数值：特征值 / QR / SVD / LU
+   * ========================================================================= */
+
+  function toNumberMatrix(M) {
+    return M.map((row) => row.map((v) => {
+      if (v instanceof Rat) return v.const().toNumber();
+      return v.toNumber();
+    }));
+  }
+
+  function identityNum(n) {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const row = [];
+      for (let j = 0; j < n; j++) row.push(i === j ? 1 : 0);
+      out.push(row);
+    }
+    return out;
+  }
+
+  function matMulNum(A, B) {
+    const out = [];
+    for (let i = 0; i < A.length; i++) {
+      const row = [];
+      for (let j = 0; j < B[0].length; j++) {
+        let s = 0;
+        for (let k = 0; k < B.length; k++) s += A[i][k] * B[k][j];
+        row.push(s);
+      }
+      out.push(row);
+    }
+    return out;
+  }
+
+  function isSymmetricNum(A) {
+    const n = A.length;
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        const d = Math.abs(A[i][j] - A[j][i]);
+        const scale = Math.max(1, Math.abs(A[i][j]), Math.abs(A[j][i]));
+        if (d > 1e-12 * scale) return false;
+      }
+    }
+    return true;
+  }
+
+  /* 实对称矩阵：Jacobi 旋转。返回 values（number[]）与 vectors（列向量）。 */
+  function jacobiEigen(A) {
+    const n = A.length;
+    const D = A.map((row) => row.slice());
+    const V = identityNum(n);
+    const maxSweeps = 100;
+    for (let sweep = 0; sweep < maxSweeps; sweep++) {
+      let off = 0;
+      for (let p = 0; p < n; p++) {
+        for (let q = p + 1; q < n; q++) off += D[p][q] * D[p][q];
+      }
+      if (off < 1e-26) break;
+      for (let p = 0; p < n; p++) {
+        for (let q = p + 1; q < n; q++) {
+          if (Math.abs(D[p][q]) < 1e-16) continue;
+          const theta = (D[q][q] - D[p][p]) / (2 * D[p][q]);
+          const t = theta >= 0
+            ? 1 / (theta + Math.sqrt(theta * theta + 1))
+            : 1 / (theta - Math.sqrt(theta * theta + 1));
+          const cs = 1 / Math.sqrt(t * t + 1);
+          const sn = t * cs;
+          for (let k = 0; k < n; k++) {
+            if (k === p || k === q) continue;
+            const dkp = D[k][p];
+            const dkq = D[k][q];
+            D[k][p] = D[p][k] = cs * dkp - sn * dkq;
+            D[k][q] = D[q][k] = sn * dkp + cs * dkq;
+          }
+          const dpp = D[p][p];
+          const dqq = D[q][q];
+          const dpq = D[p][q];
+          D[p][p] = cs * cs * dpp - 2 * sn * cs * dpq + sn * sn * dqq;
+          D[q][q] = sn * sn * dpp + 2 * sn * cs * dpq + cs * cs * dqq;
+          D[p][q] = D[q][p] = 0;
+          for (let k = 0; k < n; k++) {
+            const vkp = V[k][p];
+            const vkq = V[k][q];
+            V[k][p] = cs * vkp - sn * vkq;
+            V[k][q] = sn * vkp + cs * vkq;
+          }
+        }
+      }
+    }
+    const values = [];
+    for (let i = 0; i < n; i++) values.push(D[i][i]);
+    return { values: values, vectors: V };
+  }
+
+  function charPoly(A) {
+    const n = A.length;
+    const c = [];
+    for (let i = 0; i <= n; i++) c.push(0);
+    c[n] = 1;
+    let B = identityNum(n);
+    for (let k = 1; k <= n; k++) {
+      const AB = matMulNum(A, B);
+      let tr = 0;
+      for (let i = 0; i < n; i++) tr += AB[i][i];
+      c[n - k] = -tr / k;
+      B = AB.map((row, i) => row.map((v, j) => v + (i === j ? c[n - k] : 0)));
+    }
+    return c;
+  }
+
+  /* 复数的普通对象小工具（仅数值部分内部使用） */
+  function cadd(a, b) {
+    return { re: a.re + b.re, im: a.im + b.im };
+  }
+  function csub(a, b) {
+    return { re: a.re - b.re, im: a.im - b.im };
+  }
+  function cmul(a, b) {
+    return { re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re };
+  }
+  function cdiv(a, b) {
+    const den = b.re * b.re + b.im * b.im;
+    return {
+      re: (a.re * b.re + a.im * b.im) / den,
+      im: (a.im * b.re - a.re * b.im) / den,
+    };
+  }
+
+  function eigenvectorFor(A, lambda) {
+    const n = A.length;
+    const M = A.map((row, i) => row.map((v, j) => {
+      let re = v;
+      let im = 0;
+      if (i === j) {
+        re -= lambda.re;
+        im -= lambda.im;
+      }
+      return { re: re, im: im };
+    }));
+
+    let maxAbs = 0;
+    for (const row of M) for (const z of row) maxAbs = Math.max(maxAbs, Math.hypot(z.re, z.im));
+    const tol = Math.max(1e-10, maxAbs * 1e-8);
+
+    const pivotCols = [];
+    let row = 0;
+    for (let col = 0; col < n && row < n; col++) {
+      let pivot = -1;
+      let best = 0;
+      for (let i = row; i < n; i++) {
+        const mag = Math.hypot(M[i][col].re, M[i][col].im);
+        if (mag > best) {
+          best = mag;
+          pivot = i;
+        }
+      }
+      if (pivot < 0 || best < tol) continue;
+      const t = M[row];
+      M[row] = M[pivot];
+      M[pivot] = t;
+      const pv = M[row][col];
+      for (let j = col; j < n; j++) M[row][j] = cdiv(M[row][j], pv);
+      for (let i = 0; i < n; i++) {
+        if (i === row) continue;
+        const f = M[i][col];
+        if (Math.hypot(f.re, f.im) < 1e-14) continue;
+        for (let j = col; j < n; j++) {
+          M[i][j] = csub(M[i][j], cmul(f, M[row][j]));
+        }
+      }
+      pivotCols.push(col);
+      row++;
+    }
+
+    let free = -1;
+    for (let c = n - 1; c >= 0; c--) {
+      if (pivotCols.indexOf(c) < 0) {
+        free = c;
+        break;
+      }
+    }
+    if (free < 0) free = 0;
+
+    const v = [];
+    for (let i = 0; i < n; i++) v.push({ re: 0, im: 0 });
+    v[free] = { re: 1, im: 0 };
+    for (let k = 0; k < pivotCols.length; k++) {
+      const f = M[k][free];
+      v[pivotCols[k]] = { re: -f.re, im: -f.im };
+    }
+    let norm = 0;
+    for (const z of v) norm += z.re * z.re + z.im * z.im;
+    norm = Math.sqrt(norm);
+    if (norm < 1e-300) return v;
+    for (let i = 0; i < n; i++) v[i] = { re: v[i].re / norm, im: v[i].im / norm };
+    return v;
+  }
+
+  function eigenNum(A) {
+    const n = A.length;
+    const symmetric = isSymmetricNum(A);
+    const values = [];
+    const vectors = [];
+
+    if (symmetric) {
+      const je = jacobiEigen(A);
+      const order = [];
+      for (let i = 0; i < n; i++) order.push(i);
+      order.sort((a, b) => {
+        const ka = { re: r10(je.values[a]), im: 0 };
+        const kb = { re: r10(je.values[b]), im: 0 };
+        if (kb.re !== ka.re) return kb.re - ka.re;
+        return a - b;
+      });
+      for (const idx of order) {
+        values.push({ re: cleanNum(je.values[idx]), im: 0 });
+      }
+      for (let i = 0; i < n; i++) {
+        const row = [];
+        for (const idx of order) {
+          row.push({ re: cleanNum(je.vectors[i][idx]), im: 0 });
+        }
+        vectors.push(row);
+      }
+      return { values: values, vectors: vectors, symmetric: true };
+    }
+
+    let roots;
+    if (n === 1) {
+      roots = [{ re: A[0][0], im: 0 }];
+    } else if (n === 2) {
+      const tr = A[0][0] + A[1][1];
+      const dt = A[0][0] * A[1][1] - A[0][1] * A[1][0];
+      const disc = tr * tr - 4 * dt;
+      if (disc >= 0) {
+        const sq = Math.sqrt(disc);
+        roots = [{ re: (tr + sq) / 2, im: 0 }, { re: (tr - sq) / 2, im: 0 }];
+      } else {
+        const sq = Math.sqrt(-disc);
+        roots = [{ re: tr / 2, im: sq / 2 }, { re: tr / 2, im: -sq / 2 }];
+      }
+    } else {
+      roots = polyRootsNumeric(charPoly(A).map((v) => Frac.fromString(v.toFixed(15))));
+    }
+
+    const order = [];
+    for (let i = 0; i < roots.length; i++) order.push(i);
+    order.sort((a, b) => {
+      const ka = roots[a];
+      const kb = roots[b];
+      const ra = r10(ka.re);
+      const rb = r10(kb.re);
+      if (ra !== rb) return rb - ra;
+      const ia = r10(ka.im);
+      const ib = r10(kb.im);
+      if (ia !== ib) return ib - ia;
+      return a - b;
+    });
+    const sorted = order.map((i) => roots[i]);
+    const vecs = sorted.map((z) => eigenvectorFor(A, z));
+    for (let i = 0; i < n; i++) {
+      const row = [];
+      for (let k = 0; k < n; k++) {
+        row.push({ re: cleanNum(vecs[k][i].re), im: cleanNum(vecs[k][i].im) });
+      }
+      vectors.push(row);
+    }
+    for (const z of sorted) {
+      values.push({ re: cleanNum(z.re), im: cleanNum(z.im) });
+    }
+    return { values: values, vectors: vectors, symmetric: false };
+  }
+
+  function r10(x) {
+    const v = Math.round(x * 1e10) / 1e10;
+    return v === 0 ? 0 : v;
+  }
+
+  function cleanNum(x) {
+    if (Math.abs(x) < 1e-14) return 0;
+    const r = Math.round(x);
+    if (Math.abs(x - r) < 1e-13) return r;
+    return x;
+  }
+
+  function qrNum(A) {
+    const m = A.length;
+    const n = A[0].length;
+    if (m < n) fail('QR 分解要求行数 ≥ 列数（现在是 ' + m + '×' + n + '）。');
+    const q = [];
+    for (let i = 0; i < m; i++) {
+      const row = [];
+      for (let j = 0; j < n; j++) row.push(0);
+      q.push(row);
+    }
+    const r = [];
+    for (let i = 0; i < n; i++) {
+      const row = [];
+      for (let j = 0; j < n; j++) row.push(0);
+      r.push(row);
+    }
+    for (let j = 0; j < n; j++) {
+      const v = [];
+      for (let i = 0; i < m; i++) v.push(A[i][j]);
+      for (let i = 0; i < j; i++) {
+        let dot = 0;
+        for (let k = 0; k < m; k++) dot += q[k][i] * A[k][j];
+        r[i][j] = dot;
+        for (let k = 0; k < m; k++) v[k] -= dot * q[k][i];
+      }
+      let norm = 0;
+      for (let k = 0; k < m; k++) norm += v[k] * v[k];
+      norm = Math.sqrt(norm);
+      if (norm < 1e-12) fail('A 的列向量线性相关，QR 分解需要各列线性无关。');
+      for (let k = 0; k < m; k++) q[k][j] = v[k] / norm;
+      r[j][j] = norm;
+    }
+    return { Q: q, R: r };
+  }
+
+  function svdNum(A) {
+    const m = A.length;
+    const n = A[0].length;
+    const B = A.map((row) => row.slice());
+    const V = identityNum(n);
+
+    for (let sweep = 0; sweep < 80; sweep++) {
+      let changed = false;
+      for (let p = 0; p < n; p++) {
+        for (let q = p + 1; q < n; q++) {
+          let alpha = 0;
+          let beta = 0;
+          let gamma = 0;
+          for (let i = 0; i < m; i++) {
+            alpha += B[i][p] * B[i][p];
+            beta += B[i][q] * B[i][q];
+            gamma += B[i][p] * B[i][q];
+          }
+          if (gamma === 0) continue;
+          if (Math.abs(gamma) <= 1e-16 * Math.sqrt(alpha * beta)) continue;
+          const zeta = (beta - alpha) / (2 * gamma);
+          const t = zeta >= 0
+            ? 1 / (zeta + Math.sqrt(1 + zeta * zeta))
+            : 1 / (zeta - Math.sqrt(1 + zeta * zeta));
+          const cs = 1 / Math.sqrt(1 + t * t);
+          const sn = cs * t;
+          for (let i = 0; i < m; i++) {
+            const bp = B[i][p];
+            const bq = B[i][q];
+            B[i][p] = cs * bp - sn * bq;
+            B[i][q] = sn * bp + cs * bq;
+          }
+          for (let i = 0; i < n; i++) {
+            const vp = V[i][p];
+            const vq = V[i][q];
+            V[i][p] = cs * vp - sn * vq;
+            V[i][q] = sn * vp + cs * vq;
+          }
+          changed = true;
+        }
+      }
+      if (!changed) break;
+    }
+
+    const sv = [];
+    for (let j = 0; j < n; j++) {
+      let s = 0;
+      for (let i = 0; i < m; i++) s += B[i][j] * B[i][j];
+      sv.push(Math.sqrt(s));
+    }
+    const order = [];
+    for (let j = 0; j < n; j++) order.push(j);
+    order.sort((a, b) => sv[b] - sv[a]);
+
+    const Bs = B.map((row) => order.map((j) => row[j]));
+    const Vs = [];
+    for (let i = 0; i < n; i++) Vs.push(order.map((j) => V[i][j]));
+
+    const k = Math.min(m, n);
+    const U = [];
+    for (let i = 0; i < m; i++) {
+      const row = [];
+      for (let j = 0; j < k; j++) {
+        row.push(sv[order[j]] > 1e-14 ? Bs[i][j] / sv[order[j]] : 0);
+      }
+      U.push(row);
+    }
+    const S = [];
+    for (let i = 0; i < m; i++) {
+      const row = [];
+      for (let j = 0; j < n; j++) row.push(0);
+      S.push(row);
+    }
+    for (let j = 0; j < k; j++) S[j][j] = sv[order[j]];
+
+    const Vt = [];
+    for (let j = 0; j < k; j++) {
+      const row = [];
+      for (let i = 0; i < n; i++) row.push(Vs[i][j]);
+      Vt.push(row);
+    }
+    const singular = [];
+    for (let j = 0; j < k; j++) singular.push(sv[order[j]]);
+    return { U: U, S: S, Vt: Vt, singular_values: singular };
+  }
+
+  function luFrac(a, name) {
+    const n = a.length;
+    const u = a.map((row) => row.slice());
+    const l = identityFrac(n);
+    const p = identityFrac(n);
+    let swaps = 0;
+    for (let k = 0; k < n; k++) {
+      let pivot = -1;
+      for (let i = k; i < n; i++) {
+        if (!u[i][k].isZero()) {
+          pivot = i;
+          break;
+        }
+      }
+      if (pivot < 0) continue;
+      if (pivot !== k) {
+        let t = u[k];
+        u[k] = u[pivot];
+        u[pivot] = t;
+        t = p[k];
+        p[k] = p[pivot];
+        p[pivot] = t;
+        for (let j = 0; j < k; j++) {
+          t = l[k][j];
+          l[k][j] = l[pivot][j];
+          l[pivot][j] = t;
+        }
+        swaps++;
+      }
+      for (let i = k + 1; i < n; i++) {
+        if (u[i][k].isZero()) continue;
+        const f = u[i][k].div(u[k][k]);
+        l[i][k] = f;
+        for (let j = k; j < n; j++) u[i][j] = u[i][j].sub(f.mul(u[k][j]));
+      }
+    }
+    let singular = false;
+    for (let i = 0; i < n; i++) if (u[i][i].isZero()) singular = true;
+    return { P: p, L: l, U: u, swaps: swaps, singular: singular };
+  }
+
+  /* =========================================================================
+   * 公开：基础运算
+   * ========================================================================= */
+
+  function add(A, B, an, bn) {
+    an = an || 'A';
+    bn = bn || 'B';
+    const Ai = prepMatrix(A, an);
+    const Bi = prepMatrix(B, bn);
+    if (matrixHasSymbol(Ai) || matrixHasSymbol(Bi)) {
+      return plainMatrix(symAdd(ratMatrix(Ai), ratMatrix(Bi)));
+    }
+    checkCoreSize(Ai);
+    checkCoreSize(Bi);
+    return plainMatrix(coreAdd(Ai, Bi, an, bn));
+  }
+
+  function sub(A, B, an, bn) {
+    an = an || 'A';
+    bn = bn || 'B';
+    const Ai = prepMatrix(A, an);
+    const Bi = prepMatrix(B, bn);
+    if (matrixHasSymbol(Ai) || matrixHasSymbol(Bi)) {
+      return plainMatrix(symSub(ratMatrix(Ai), ratMatrix(Bi)));
+    }
+    checkCoreSize(Ai);
+    checkCoreSize(Bi);
+    return plainMatrix(coreSub(Ai, Bi, an, bn));
+  }
+
+  function mul(A, B, an, bn) {
+    an = an || 'A';
+    bn = bn || 'B';
+    const Ai = prepMatrix(A, an);
+    const Bi = prepMatrix(B, bn);
+    if (matrixHasSymbol(Ai) || matrixHasSymbol(Bi)) {
+      return plainMatrix(symMul(ratMatrix(Ai), ratMatrix(Bi)));
+    }
+    checkCoreSize(Ai);
+    checkCoreSize(Bi);
+    return plainMatrix(coreMul(Ai, Bi, an, bn));
+  }
+
+  function transpose(A, name) {
+    name = name || 'A';
+    const Ai = prepMatrix(A, name);
+    if (matrixHasSymbol(Ai)) return plainMatrix(symTranspose(ratMatrix(Ai)));
+    checkCoreSize(Ai);
+    return plainMatrix(coreTranspose(Ai));
+  }
+
+  function scalarMul(A, k, name) {
+    name = name || 'A';
+    const Ai = prepMatrix(A, name);
+    const ki = toInternal(k);
+    if (matrixHasSymbol(Ai) || isSymbolic(ki)) {
+      return plainMatrix(symScalar(ratMatrix(Ai), asRat(ki)));
+    }
+    checkCoreSize(Ai);
+    return plainMatrix(coreScalarMul(Ai, ki));
+  }
+
+  function trace(A, name) {
+    name = name || 'A';
+    const Ai = prepMatrix(A, name);
+    if (matrixHasSymbol(Ai)) return plainScalar(symTrace(ratMatrix(Ai)));
+    return plainScalar(coreTrace(Ai, name));
+  }
+
+  function det(A, name) {
+    name = name || 'A';
+    const Ai = prepMatrix(A, name);
+    if (matrixHasSymbol(Ai)) return plainScalar(symDet(ratMatrix(Ai)));
+    if (Ai.length === 0) fail('空矩阵没有行列式。');
+    requireSquareCore(Ai, name);
+    return plainScalar(detFrac(Ai));
+  }
+
+  function inverse(A, name) {
+    name = name || 'A';
+    const Ai = prepMatrix(A, name);
+    if (matrixHasSymbol(Ai)) return plainMatrix(symInverse(ratMatrix(Ai)));
+    requireSquareCore(Ai, name);
+    return plainMatrix(inverseFrac(Ai, name));
+  }
+
+  function rank(A, name) {
+    name = name || 'A';
+    const Ai = prepMatrix(A, name);
+    if (matrixHasSymbol(Ai)) return symRank(ratMatrix(Ai));
+    checkCoreSize(Ai);
+    return rankFrac(Ai);
+  }
+
+  function rref(A, name) {
+    name = name || 'A';
+    const Ai = prepMatrix(A, name);
+    if (matrixHasSymbol(Ai)) {
+      const out = symRref(ratMatrix(Ai));
+      return { matrix: plainMatrix(out.matrix), steps: out.steps };
+    }
+    checkCoreSize(Ai);
+    const out = rrefFrac(Ai);
+    return { matrix: plainMatrix(out.R), steps: out.steps };
+  }
+
+  /* 零空间（Ax = 0 的基础解系）：自由变量取 1，主元变量取 −R[i][f]。 */
+  function nullspace(A, name) {
+    name = name || 'A';
+    const Ai = prepMatrix(A, name);
+    const cols = Ai[0].length;
+    const symbolic = matrixHasSymbol(Ai);
+    let R;
+    let steps;
+    if (symbolic) {
+      const out = symRref(ratMatrix(Ai));
+      R = out.matrix;
+      steps = out.steps;
+    } else {
+      checkCoreSize(Ai);
+      const out = rrefFrac(Ai);
+      R = out.R;
+      steps = out.steps;
+    }
+
+    const pivotCols = [];
+    const freeCols = [];
+    let row = 0;
+    for (let c = 0; c < cols; c++) {
+      if (row < R.length && !R[row][c].isZero()) {
+        pivotCols.push(c);
+        row++;
+      } else {
+        freeCols.push(c);
+      }
+    }
+
+    const basis = [];
+    for (const f of freeCols) {
+      const v = [];
+      for (let c = 0; c < cols; c++) v.push(new Frac(0n, 1n));
+      v[f] = new Frac(1n, 1n);
+      for (let i = 0; i < pivotCols.length; i++) {
+        v[pivotCols[i]] = R[i][f].neg();
+      }
+      basis.push(v);
+    }
+
+    const result = {
+      basis: plainMatrix(basis),
+      nullity: freeCols.length,
+      rank: pivotCols.length,
+      cols: cols,
+      pivotCols: pivotCols,
+      freeCols: freeCols,
+      rref: plainMatrix(R),
+      steps: steps,
+    };
+    if (symbolic) result.generic = true;
+    return result;
+  }
+
+  function echelon(A) {
+    const Ai = prepMatrix(A, 'A');
+    const out = symEchelon(Ai);
+    return {
+      matrix: plainMatrix(out.matrix),
+      steps: out.steps,
+      pending: out.pending.map((p) => ({
+        row: p.row,
+        col: p.col,
+        value: plainScalar(p.value),
+        expr: ratStr(p.value),
+      })),
+    };
+  }
+
+  function solve(A, b) {
+    const Ai = prepMatrix(A, 'A');
+    if (!Array.isArray(b)) fail('b 必须是一个数组。');
+    const bi = b.map((v) => toInternal(v));
+    if (matrixHasSymbol(Ai) || bi.some((v) => isSymbolic(v))) {
+      if (bi.length !== Ai.length) {
+        fail('方程组不匹配：A 有 ' + Ai.length + ' 行，b 有 ' + bi.length + ' 个分量。');
+      }
+      return plainSymSolve(symSolve(Ai, bi));
+    }
+    checkCoreSize(Ai);
+    return plainCoreSolve(solveFrac(Ai, bi));
+  }
+
+  function matpow(A, k, name) {
+    name = name || 'A';
+    const Ai = prepMatrix(A, name);
+    if (matrixHasSymbol(Ai)) {
+      return plainMatrix(symMatpow(ratMatrix(Ai), k));
+    }
+    requireSquareCore(Ai, name);
+    return plainMatrix(coreMatpow(Ai, k, name));
+  }
+
+  /* =========================================================================
+   * 公开：数值分解
+   * ========================================================================= */
+
+  function eigen(A, name) {
+    name = name || 'A';
+    const Ai = prepMatrix(A, name);
+    numericOnly(Ai);
+    requireSquareCore(Ai, name);
+    return eigenNum(toNumberMatrix(Ai));
+  }
+
+  function qr(A, name) {
+    name = name || 'A';
+    const Ai = prepMatrix(A, name);
+    numericOnly(Ai);
+    checkCoreSize(Ai);
+    return qrNum(toNumberMatrix(Ai));
+  }
+
+  function svd(A, name) {
+    name = name || 'A';
+    const Ai = prepMatrix(A, name);
+    numericOnly(Ai);
+    checkCoreSize(Ai);
+    return svdNum(toNumberMatrix(Ai));
+  }
+
+  function lu(A, name) {
+    name = name || 'A';
+    const Ai = prepMatrix(A, name);
+    numericOnly(Ai);
+    requireSquareCore(Ai, name);
+    return plainLu(luFrac(Ai, name));
+  }
+
+  function plainLu(res) {
+    return {
+      P: plainMatrix(res.P),
+      L: plainMatrix(res.L),
+      U: plainMatrix(res.U),
+      swaps: res.swaps,
+      singular: res.singular,
+    };
+  }
+
+  /* =========================================================================
+   * 公开：|A| = 0 / 求参数 / 因式分解
+   * ========================================================================= */
+
+  function singularInfo(A) {
+    const Ai = prepMatrix(A, 'A');
+    requireSquareSym(Ai, '行列式');
+    const D = symDetRat(ratMatrix(Ai));
+    const params = Array.from(D.symbols()).sort();
+    const info = {
+      det: plainScalar(D),
+      params: params,
+      factored: null,
+      factoredText: null,
+      roots: null,
+    };
+    if (params.length === 0) {
+      info.numeric = plainScalar(D.const());
+      return info;
+    }
+    if (params.length > 1) return info;
+    const name = params[0];
+    const factored = factorUnivariate(D, name);
+    info.factored = plainFactored(factored);
+    info.factoredText = factoredTextInternal(factored, name);
+    info.roots = plainRoots(rootsOfInternal(D, name));
+    return info;
+  }
+
+  function findParam(A) {
+    const info = singularInfo(A);
+    const out = info;
+    if (info.roots) {
+      out.values = info.roots.values;
+      out.approx = info.roots.approx;
+      out.degree = info.roots.degree;
+    } else {
+      out.values = [];
+      out.approx = [];
+    }
+    return out;
+  }
+
+  function rootsOf(value, name) {
+    const v = typeof value === 'string' ? plainToInternal(parseCell(value)) : toInternal(value);
+    const info = rootsOfInternal(v, name);
+    return plainRoots(info);
+  }
+
+  function factor(value, name) {
+    const v = typeof value === 'string' ? plainToInternal(parseCell(value)) : toInternal(value);
+    if (name === undefined || name === null) {
+      const syms = Array.from(asRat(v).n.symbols()).sort();
+      if (syms.length !== 1) {
+        fail('要解的参数应只有一个，现在检测到 ' + (syms.join('、') || '0') + '。');
+      }
+      name = syms[0];
+    }
+    return plainFactored(factorUnivariate(v, name));
+  }
+
+  function factoredText(factoredOrInfo, name) {
+    let factored = factoredOrInfo;
+    let param = name;
+    if (factoredOrInfo && factoredOrInfo.factored !== undefined) {
+      factored = factoredOrInfo.factored;
+      if (!param && factoredOrInfo.params && factoredOrInfo.params.length === 1) {
+        param = factoredOrInfo.params[0];
+      }
+    }
+    if (!factored) return null;
+    if (!param) fail('请给出因式分解里用的参数名。');
+    if (!(factored.const instanceof Frac)) {
+      factored = {
+        const: toInternal(factored.const),
+        factors: (factored.factors || []).map((x) => ({
+          root: toInternal(x.root),
+          mult: x.mult,
+        })),
+      };
+    }
+    return factoredTextInternal(factored, param);
+  }
+
+  function matrixHasParam(A) {
+    const Ai = prepMatrix(A, 'A');
+    return matrixHasSymbol(Ai);
+  }
+
+  function isParam(value) {
+    const v = toInternal(value);
+    return v instanceof Rat && !v.isConst();
+  }
+
+  function rankCases(A, name) {
+    name = name || 'A';
+    const Ai = prepMatrix(A, name);
+    const out = symRankCases(ratMatrix(Ai));
+    return {
+      rank: out.rank,
+      cases: plainCases(out.cases),
+      approx: plainApprox(out.approx),
+      skipped: out.skipped,
+    };
+  }
+
+  function rrefCases(A, name) {
+    name = name || 'A';
+    const Ai = prepMatrix(A, name);
+    const out = symRrefCases(ratMatrix(Ai));
+    return {
+      matrix: plainMatrix(out.matrix),
+      steps: out.steps,
+      cases: plainCases(out.cases),
+      approx: plainApprox(out.approx),
+      skipped: out.skipped,
+    };
+  }
+
+  function plainCases(cases) {
+    return cases.map((c) => ({
+      param: c.param,
+      value: plainScalar(c.value),
+      rank: c.rank,
+      rref: plainMatrix(c.rref),
+    }));
+  }
+
+  function plainApprox(list) {
+    return list.map((item) => [item[0], item[1]]);
+  }
+
+  /* =========================================================================
+   * 导出
+   * ========================================================================= */
+
+  LA.parseCell = parseCell;
+  LA.fmt = fmt;
+  LA.fmtFloat = fmtFloat;
+  LA.fmtComplex = fmtComplex;
+  LA.fmtMatrix = fmtMatrix;
+
+  LA.add = add;
+  LA.sub = sub;
+  LA.mul = mul;
+  LA.matmul = mul;
+  LA.transpose = transpose;
+  LA.scalarMul = scalarMul;
+  LA.scalar_mul = scalarMul;
+  LA.trace = trace;
+  LA.det = det;
+  LA.inverse = inverse;
+  LA.rank = rank;
+  LA.rref = rref;
+  LA.nullspace = nullspace;
+  LA.echelon = echelon;
+  LA.solve = solve;
+  LA.matpow = matpow;
+
+  LA.eigen = eigen;
+  LA.qr = qr;
+  LA.svd = svd;
+  LA.lu = lu;
+
+  LA.singularInfo = singularInfo;
+  LA.findParam = findParam;
+  LA.factor = factor;
+  LA.factoredText = factoredText;
+  LA.rootsOf = rootsOf;
+
+  LA.matrixHasParam = matrixHasParam;
+  LA.isParam = isParam;
+  LA.rankCases = rankCases;
+  LA.rrefCases = rrefCases;
+
+  if (typeof window === 'undefined') {
+    globalThis.window = globalThis;
+  }
+  window.LA = LA;
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+
+  var MAX = 6;
+  var MIN = 1;
+
+  var state = {
+    tab: 'a',
+    a: { r: 3, c: 3, cells: [] },
+    b: { r: 3, c: 3, cells: [] },
+    bvec: { r: 3, c: 1, cells: [] },
+    decimal: false,
+    lastOp: null
+  };
+
+  var OPS = [
+    { group: '常用运算', items: [
+      { op: 'add', label: 'A + B' },
+      { op: 'sub', label: 'A − B' },
+      { op: 'mul', label: 'A × B' },
+      { op: 'transpose', label: 'Aᵀ' },
+      { op: 'scalar', label: 'k · A' },
+      { op: 'pow2', label: 'A²' }
+    ]},
+    { group: '矩阵性质', items: [
+      { op: 'det', label: '|A| 行列式' },
+      { op: 'inverse', label: 'A⁻¹ 逆矩阵' },
+      { op: 'rank', label: 'rank(A) 秩' },
+      { op: 'trace', label: 'tr(A) 迹' },
+      { op: 'rref', label: '行最简形' }
+    ]},
+    { group: '线性方程组', items: [
+      { op: 'solve', label: '解 Ax = b' },
+      { op: 'nullspace', label: '解 Ax = 0' },
+      { op: 'augrref', label: '[A|b] 行最简形' }
+    ]},
+    { group: '含参数', items: [
+      { op: 'param', label: '|A| = 0 求参数' }
+    ]},
+    { group: '特征值与分解', items: [
+      { op: 'eigen', label: '特征值 / 特征向量' },
+      { op: 'lu', label: 'LU 分解' },
+      { op: 'qr', label: 'QR 分解' },
+      { op: 'svd', label: 'SVD 分解' }
+    ]}
+  ];
+
+  var EXAMPLES = [
+    { name: '3×3 可逆矩阵', a: [[2,1,0],[1,2,1],[0,1,2]], bvec: [1,0,1] },
+    { name: '奇异矩阵', a: [[1,2,3],[2,4,6],[1,1,1]], bvec: [1,1,1] },
+    { name: '对称矩阵', a: [[2,1,1],[1,2,1],[1,1,2]], bvec: [1,1,1] },
+    { name: '含参数 |A|=0', a: [['a',1,1],[1,'a',1],[1,1,'a']], bvec: [1,1,1] }
+  ];
+
+  var els = {};
+  var toastTimer = null;
+
+  // ---------- 配色（auto / light / dark） ----------
+  var THEME_KEY = 'theme';
+  var THEMES = ['auto', 'light', 'dark'];
+  var THEME_TEXT = { auto: '自动', light: '浅色', dark: '深色' };
+
+  function readTheme() {
+    try {
+      var t = localStorage.getItem(THEME_KEY);
+      return THEMES.indexOf(t) >= 0 ? t : 'auto';
+    } catch (e) {
+      return 'auto';
+    }
+  }
+
+  var hostDark = /[?&]hostDark=1/.test(location.search);
+  var systemDark = hostDark || !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  var currentTheme = 'auto';
+
+  function paintTheme(mode) {
+    currentTheme = mode;
+    var dark = mode === 'dark' || (mode === 'auto' && systemDark);
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    var btn = document.getElementById('themeBtn');
+    if (btn) {
+      btn.textContent = THEME_TEXT[mode];
+      btn.setAttribute('aria-label', '配色：' + THEME_TEXT[mode] + '，点击切换');
+      btn.setAttribute('title', '配色：' + THEME_TEXT[mode]);
+    }
+  }
+
+  function cycleTheme() {
+    var next = THEMES[(THEMES.indexOf(readTheme()) + 1) % THEMES.length];
+    try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* 忽略 */ }
+    paintTheme(next);
+  }
+
+  function initTheme() {
+    paintTheme(readTheme());
+    var btn = document.getElementById('themeBtn');
+    if (btn) btn.addEventListener('click', cycleTheme);
+  }
+
+  initTheme();
+
+  // 原生层（WebView 宿主）把系统的深浅色状态传进来，auto 模式据此切换
+  window.App = window.App || {};
+  window.App.setSystemDark = function (dark) {
+    systemDark = !!dark;
+    if (currentTheme === 'auto') paintTheme('auto');
+  };
+
+  // ---------- 小工具 ----------
+  function $(id) { return document.getElementById(id); }
+
+  function toast(msg) {
+    els.toast.textContent = msg;
+    els.toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { els.toast.hidden = true; }, 2200);
+  }
+
+  function emptyCells(r, c) {
+    var out = [];
+    for (var i = 0; i < r; i++) {
+      var row = [];
+      for (var j = 0; j < c; j++) row.push('');
+      out.push(row);
+    }
+    return out;
+  }
+
+  function resizeCells(cells, r, c) {
+    var out = emptyCells(r, c);
+    for (var i = 0; i < r && i < cells.length; i++) {
+      for (var j = 0; j < c && j < cells[i].length; j++) out[i][j] = cells[i][j];
+    }
+    return out;
+  }
+
+  function fmtValue(v) {
+    try {
+      return LA.fmt(v);
+    } catch (e) {
+      return String(v);
+    }
+  }
+
+  function toNumber(v) {
+    if (typeof v === 'number') return v;
+    if (typeof v === 'string') return parseFloat(v.replace(/−/g, '-'));
+    if (v && typeof v.toNumber === 'function') return v.toNumber();
+    if (v && typeof v.n !== 'undefined' && typeof v.d !== 'undefined') {
+      return Number(v.n) / Number(v.d);
+    }
+    return NaN;
+  }
+
+  function numText(v) {
+    var x = toNumber(v);
+    if (!isFinite(x)) return fmtValue(v);
+    if (Math.abs(x) < 1e-12) x = 0;
+    var s = x.toFixed(6).replace(/0+$/, '').replace(/\.$/, '');
+    return s.replace('-', '−');
+  }
+
+  function cellText(v) {
+    return state.decimal ? numText(v) : fmtValue(v);
+  }
+
+  // ---------- 矩阵读写 ----------
+  function activeM() { return state[state.tab]; }
+
+  function currentM(dim) {
+    var m = state[dim];
+    var rows = [];
+    for (var i = 0; i < m.r; i++) {
+      var row = [];
+      for (var j = 0; j < m.c; j++) row.push(LA.parseCell(m.cells[i][j]));
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  function activeMatrix() { return currentM(state.tab); }
+
+  function setMatrix(dim, rows) {
+    var m = state[dim];
+    m.r = rows.length;
+    m.c = rows.length ? rows[0].length : 0;
+    var cells = emptyCells(m.r, m.c);
+    for (var i = 0; i < m.r; i++) {
+      for (var j = 0; j < m.c; j++) {
+        var v = rows[i][j];
+        cells[i][j] = v === null || typeof v === 'undefined' ? '' : String(v);
+      }
+    }
+    m.cells = cells;
+  }
+
+  function matrixToText(rows) {
+    var lines = [];
+    for (var i = 0; i < rows.length; i++) {
+      var parts = [];
+      for (var j = 0; j < rows[i].length; j++) parts.push(cellText(rows[i][j]));
+      lines.push(parts.join('  '));
+    }
+    return lines.join('\n');
+  }
+
+  // ---------- MATLAB 文本解析 ----------
+  function looksLikeMatrix(text) {
+    var t = (text || '').trim();
+    return t.indexOf(';') >= 0 || t.indexOf('\n') >= 0 ||
+      (t.charAt(0) === '[' && t.indexOf(']') > 0);
+  }
+
+  function normalizeLatex(text) {
+    var s = (text || '').trim();
+    if (s.charAt(0) === '$' && s.charAt(s.length - 1) === '$' && s.length >= 2) {
+      s = s.slice(1, -1).trim();
+    }
+    var eq = s.match(/^[A-Za-z_\u03bb][A-Za-z_0-9\u03bb]*\s*=\s*([\s\S]+)$/);
+    if (eq) s = eq[1].trim();
+    var env = s.match(/^\\begin\{(b|p|v|B|V)?matrix\}([\s\S]*)\\end\{\1?matrix\}$/);
+    if (env) s = env[2];
+    if (s.indexOf('\\begin{') >= 0 || s.indexOf('\\end{') >= 0) {
+      throw new Error('LaTeX 矩阵只认 bmatrix / pmatrix / vmatrix 这三种环境。');
+    }
+    s = s.replace(/\\\\/g, ';').replace(/&/g, ' ');
+    return s.trim();
+  }
+
+  // 把 [1 2 3 | 4; 5 6 7 | 8] 拆成左右两半；没有竖线返回 null
+  function splitAugmented(text) {
+    var inner = normalizeLatex(text);
+    if (inner.charAt(0) === '[' || inner.charAt(0) === '(') {
+      inner = inner.replace(/^[\[(]/, '').replace(/[\])]\s*$/, '');
+    }
+    if (inner.indexOf('|') < 0 && inner.indexOf('｜') < 0) return null;
+    var rows = inner.split(/[;\n]+/).filter(function (r) { return r.trim().length; });
+    var lefts = [], rights = [];
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      var pipes = (row.match(/\|/g) || []).length + (row.match(/｜/g) || []).length;
+      if (pipes === 0) throw new Error('第 ' + (i + 1) + ' 行没有竖线：增广矩阵要求每行都写成 [系数 | 常数]。');
+      if (pipes > 1) throw new Error('第 ' + (i + 1) + ' 行有 ' + pipes + ' 条竖线：每行只能有一条。');
+      var cut = row.indexOf('|') >= 0 ? row.indexOf('|') : row.indexOf('｜');
+      var a = row.slice(0, cut).trim(), b = row.slice(cut + 1).trim();
+      if (!a || !b) throw new Error('第 ' + (i + 1) + ' 行竖线两边都要有内容。');
+      lefts.push(a);
+      rights.push(b);
+    }
+    return { left: lefts.join(';'), right: rights.join(';') };
+  }
+
+  function parseMatrixText(text) {
+    var raw = normalizeLatex(text);
+    if (!raw) throw new Error('输入框是空的，先写个矩阵，比如 [1 2 3; 4 5 6]。');
+
+    if (raw.charAt(0) === '[') {
+      if (raw.indexOf(']') < 0) throw new Error('开头的括号没有配对，补一个右括号试试。');
+      raw = raw.replace(/^\[/, '').replace(/\]\s*$/, '');
+    } else if (raw.indexOf(']') >= 0) {
+      throw new Error('多了一个右括号，把 [ 和 ] 配成一对。');
+    }
+
+    var rowsRaw = raw.split(/[;\n]+/).map(function (s) { return s.trim(); })
+      .filter(function (s) { return s.length > 0; });
+    if (!rowsRaw.length) throw new Error('没读到任何元素，检查一下是不是只有标点。');
+
+    var rows = [];
+    for (var i = 0; i < rowsRaw.length; i++) {
+      var parts = rowsRaw[i].indexOf(',') >= 0
+        ? rowsRaw[i].split(',')
+        : rowsRaw[i].split(/\s+/);
+      parts = parts.map(function (s) { return s.trim(); })
+        .filter(function (s) { return s.length > 0; });
+      if (!parts.length) throw new Error('第 ' + (i + 1) + ' 行是空的。');
+      rows.push(parts);
+    }
+
+    var c0 = rows[0].length;
+    if (c0 > MAX) throw new Error('列数最多 ' + MAX + ' 列，现在是 ' + c0 + ' 列。');
+    for (var r = 0; r < rows.length; r++) {
+      if (rows[r].length !== c0) {
+        throw new Error('第 ' + (r + 1) + ' 行有 ' + rows[r].length +
+          ' 个元素，第 1 行有 ' + c0 + ' 个；每行的列数要一样。');
+      }
+    }
+    if (rows.length > MAX) throw new Error('行数最多 ' + MAX + ' 行，现在是 ' + rows.length + ' 行。');
+
+    for (var i2 = 0; i2 < rows.length; i2++) {
+      for (var j = 0; j < rows[i2].length; j++) {
+        LA.parseCell(rows[i2][j]); // 校验
+      }
+    }
+    return rows;
+  }
+
+  // ---------- 输入卡渲染 ----------
+  function renderGrid() {
+    var m = activeM();
+    var grid = els.grid;
+    grid.className = 'grid bracket';
+    grid.style.gridTemplateColumns = 'repeat(' + m.c + ', 46px)';
+    grid.innerHTML = '';
+
+    for (var i = 0; i < m.r; i++) {
+      for (var j = 0; j < m.c; j++) {
+        var inp = document.createElement('input');
+        inp.className = 'cell';
+        inp.type = 'text';
+        inp.autocomplete = 'off';
+        inp.spellcheck = false;
+        inp.inputMode = 'text';
+        inp.value = m.cells[i][j];
+        inp.dataset.row = i;
+        inp.dataset.col = j;
+        if (inp.value.trim() !== '') inp.classList.add('filled');
+        inp.addEventListener('input', onCellInput);
+        inp.addEventListener('focus', function (e) { e.target.select(); });
+        inp.addEventListener('keydown', onCellKey);
+        inp.addEventListener('paste', onCellPaste);
+        grid.appendChild(inp);
+      }
+    }
+
+    $('rowsVal').textContent = m.r;
+    $('colsVal').textContent = m.c;
+    $('sizeHint').textContent = labelOf(state.tab) + ' ' + m.r + '×' + m.c;
+    $('gridHint').textContent = state.tab === 'bvec'
+      ? '向量 b 的行数会自动跟 A 对齐；空格按 0 计算。'
+      : '空格按 0 计算，可填 a、k 这类参数。';
+  }
+
+  function labelOf(tab) {
+    return tab === 'a' ? 'A' : (tab === 'b' ? 'B' : 'b');
+  }
+
+  function onCellInput(e) {
+    var i = +e.target.dataset.row, j = +e.target.dataset.col;
+    activeM().cells[i][j] = e.target.value;
+    e.target.classList.toggle('filled', e.target.value.trim() !== '');
+  }
+
+  function onCellKey(e) {
+    if (e.key !== 'Enter' && e.key !== 'Tab') return;
+    e.preventDefault();
+    var inputs = Array.prototype.slice.call(els.grid.querySelectorAll('.cell'));
+    var idx = inputs.indexOf(e.target);
+    var next = e.shiftKey ? idx - 1 : idx + 1;
+    if (inputs[next]) {
+      inputs[next].focus();
+    } else {
+      e.target.blur();
+      runWithFeedback(els.lastOp);
+    }
+  }
+
+  function onCellPaste(e) {
+    var text = (e.clipboardData || window.clipboardData).getData('text');
+    if (!text || !looksLikeMatrix(text)) return;
+    e.preventDefault();
+    try {
+      var rows = parseMatrixText(text);
+      setMatrix(state.tab, rows);
+      renderGrid();
+      flash('已粘贴 ' + labelOf(state.tab) + '：' + rows.length + '×' + rows[0].length + '。', 'ok');
+    } catch (err) {
+      flash(err.message, 'err');
+    }
+  }
+
+  function flash(msg, kind) {
+    var el = $('quickHint');
+    el.textContent = msg;
+    el.className = 'quick-hint' + (kind ? ' ' + kind : '');
+  }
+
+  function fillFromQuick() {
+    var text = els.quickInput.value;
+    try {
+      var aug = state.tab === 'a' ? splitAugmented(text) : null;
+      if (aug) {
+        var rowsA = parseMatrixText(aug.left);
+        var rowsB = parseMatrixText(aug.right);
+        if (rowsB[0].length !== 1) throw new Error('竖线右边要写成一列，比如 [1|2; 3|4]。');
+        if (rowsA.length !== rowsB.length) {
+          throw new Error('增广矩阵竖线左右的行数要一样：A 有 ' + rowsA.length +
+            ' 行，b 有 ' + rowsB.length + ' 行。');
+        }
+        setMatrix('a', rowsA);
+        var bb = emptyCells(rowsA.length, 1);
+        for (var bi = 0; bi < rowsA.length; bi++) bb[bi][0] = rowsB[bi][0];
+        state.bvec.r = rowsA.length;
+        state.bvec.c = 1;
+        state.bvec.cells = bb;
+        renderGrid();
+        flash('已填入增广矩阵：A ' + rowsA.length + '×' + rowsA[0].length +
+          '，b ' + rowsA.length + '×1。', 'ok');
+        return;
+      }
+      var rows = parseMatrixText(text);
+      var target = state.tab;
+      if (target === 'bvec') {
+        if (rows[0].length !== 1 && rows.length !== 1) {
+          throw new Error('向量 b 要写成一列 [1;2;3]，或者一行 [1 2 3]。');
+        }
+        if (rows.length === 1 && rows[0].length > 1) {
+          rows = rows[0].map(function (v) { return [v]; });
+        }
+        var n = rows.length;
+        state.a.r = n;
+        state.a.cells = resizeCells(state.a.cells, state.a.r, state.a.c);
+        var bb = emptyCells(n, 1);
+        for (var i = 0; i < n; i++) bb[i][0] = rows[i][0];
+        state.bvec.r = n;
+        state.bvec.c = 1;
+        state.bvec.cells = bb;
+        state.tab = 'a';
+        setTab('a');
+        flash('已填入 b：' + n + '×1（A 的行数也跟着改成 ' + n + '）。', 'ok');
+      } else {
+        setMatrix(target, rows);
+        flash('已填入 ' + labelOf(target) + '：' + rows.length + '×' + rows[0].length + '。', 'ok');
+      }
+      renderGrid();
+    } catch (err) {
+      flash(err.message, 'err');
+    }
+  }
+
+  function setTab(tab) {
+    state.tab = tab;
+    var btns = document.querySelectorAll('.seg-btn');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('active', btns[i].dataset.target === tab);
+    }
+    renderGrid();
+  }
+
+  function clamp(v) { return Math.max(MIN, Math.min(MAX, v)); }
+
+  function stepSize(kind, delta) {
+    var m = activeM();
+    if (kind === 'rows') {
+      m.r = clamp(m.r + delta);
+      m.cells = resizeCells(m.cells, m.r, m.c);
+      if (state.tab === 'a') {
+        var need = m.r;
+        state.bvec.r = need;
+        state.bvec.cells = resizeCells(state.bvec.cells, need, 1);
+      }
+      if (state.tab === 'bvec' && delta > 0) {
+        state.a.r = m.r;
+        state.a.cells = resizeCells(state.a.cells, state.a.r, state.a.c);
+      }
+    } else {
+      m.c = clamp(m.c + delta);
+      if (state.tab === 'bvec') {
+        m.c = 1;
+      }
+      m.cells = resizeCells(m.cells, m.r, m.c);
+    }
+    renderGrid();
+  }
+
+  function clearCurrent() {
+    var m = activeM();
+    m.cells = emptyCells(m.r, m.c);
+    renderGrid();
+    flash('已清空 ' + labelOf(state.tab) + '。', null);
+  }
+
+  function loadExample(idx) {
+    var ex = EXAMPLES[idx];
+    if (!ex) return;
+    setMatrix('a', ex.a.map(function (row) {
+      return row.slice();
+    }));
+    setMatrix('bvec', ex.bvec.map(function (v) { return [v]; }));
+    state.bvec.r = ex.bvec.length;
+    state.bvec.c = 1;
+    setMatrix('b', [[1,0,0],[0,1,0],[0,0,1]].slice(0, ex.a.length));
+    if (state.a.c !== ex.a[0].length) state.a.c = ex.a[0].length;
+    state.tab = 'a';
+    setTab('a');
+    flash('已载入示例：' + ex.name + '。', 'ok');
+  }
+
+  // ---------- 运算卡 ----------
+  function renderOps() {
+    var host = $('ops');
+    host.innerHTML = '';
+    OPS.forEach(function (g) {
+      var box = document.createElement('div');
+      box.className = 'op-group';
+      var h = document.createElement('h4');
+      h.textContent = g.group;
+      box.appendChild(h);
+      var chips = document.createElement('div');
+      chips.className = 'chips';
+      g.items.forEach(function (it) {
+        var b = document.createElement('button');
+        b.className = 'chip';
+        b.textContent = it.label;
+        b.addEventListener('click', function () { runWithFeedback(it.op); });
+        chips.appendChild(b);
+      });
+      box.appendChild(chips);
+      host.appendChild(box);
+    });
+
+    var exWrap = document.createElement('div');
+    exWrap.className = 'chips';
+    exWrap.style.marginTop = '14px';
+    EXAMPLES.forEach(function (ex, i) {
+      var b = document.createElement('button');
+      b.className = 'chip';
+      b.style.fontSize = '12.5px';
+      b.textContent = '示例 · ' + ex.name;
+      b.addEventListener('click', function () { loadExample(i); });
+      exWrap.appendChild(b);
+    });
+    host.appendChild(exWrap);
+  }
+
+  // ---------- 结果渲染 ----------
+  function clearResult() {
+    els.result.innerHTML = '';
+  }
+
+  function emptyResult() {
+    clearResult();
+    var wrap = document.createElement('div');
+    wrap.className = 'empty';
+    wrap.innerHTML = '<div class="lam">λ</div>' +
+      '<h3>结果会出现在这里</h3>' +
+      '<p>左栏填上数字或字母，再点中间任意按钮。</p>';
+    els.result.appendChild(wrap);
+  }
+
+  function rTitle(text) {
+    var el = document.createElement('h3');
+    el.className = 'r-title';
+    el.textContent = text;
+    els.result.appendChild(el);
+  }
+
+  function rSub(text) {
+    var el = document.createElement('p');
+    el.className = 'r-sub';
+    el.textContent = text;
+    els.result.appendChild(el);
+  }
+
+  function rLabel(text) {
+    var el = document.createElement('p');
+    el.className = 'label';
+    el.textContent = text;
+    els.result.appendChild(el);
+  }
+
+  function rScalar(text) {
+    var el = document.createElement('div');
+    el.className = 'scalar';
+    el.textContent = text;
+    els.result.appendChild(el);
+  }
+
+  function isZeroVal(v) {
+    try { return LA.fmt(v) === '0'; } catch (e) { return false; }
+  }
+
+  function rMatrix(label, rows, sep) {
+    if (!rows || typeof rows.forEach !== 'function') {
+      throw new Error('内核没有返回矩阵数据，这是个 bug，麻烦把这一步的矩阵报给我。');
+    }
+    if (label) rLabel(label);
+    var box = document.createElement('div');
+    box.className = 'matrix-box';
+    var m = document.createElement('div');
+    m.className = 'matrix';
+    rows.forEach(function (row) {
+      var r = document.createElement('div');
+      r.className = 'mrow';
+      for (var j = 0; j < row.length; j++) {
+        if (sep && j === sep) {
+          var dv = document.createElement('span');
+          dv.className = 'mdiv';
+          r.appendChild(dv);
+        }
+        var c = document.createElement('span');
+        c.className = 'mcell';
+        c.textContent = cellText(row[j]);
+        r.appendChild(c);
+      }
+      m.appendChild(r);
+    });
+    box.appendChild(m);
+    els.result.appendChild(box);
+  }
+
+  function rNote(text, warn) {
+    var el = document.createElement('div');
+    el.className = 'note' + (warn ? ' warn' : '');
+    el.textContent = text;
+    els.result.appendChild(el);
+  }
+
+  function rSteps(title, steps) {
+    if (!steps || !steps.length) return;
+    var d = document.createElement('details');
+    d.className = 'steps';
+    var s = document.createElement('summary');
+    s.textContent = title + '（' + steps.length + ' 步）';
+    var pre = document.createElement('pre');
+    pre.className = 'steps-body';
+    pre.textContent = steps.join('\n');
+    d.appendChild(s);
+    d.appendChild(pre);
+    els.result.appendChild(d);
+  }
+
+  // ---------- 运算执行 ----------
+  function runWithFeedback(op) {
+    els.lastOp = op;
+    try {
+      runOp(op);
+    } catch (err) {
+      showError((err && err.message) ? err.message : String(err));
+    }
+  }
+
+  function showError(msg) {
+    clearResult();
+    rTitle('这个运算暂时算不了');
+    rNote(msg, true);
+    rNote('检查一下矩阵大小和数字格式，改完再点一次按钮就好。');
+  }
+
+  function guard(fn) {
+    if (typeof fn !== 'function') {
+      throw new Error('内核还没装载这一项（LA.' + name + '）。');
+    }
+    return fn;
+  }
+
+  function hasParam(A) {
+    for (var i = 0; i < A.length; i++) {
+      for (var j = 0; j < A[i].length; j++) {
+        var v = A[i][j];
+        if (v && typeof v.symbols === 'function') {
+          var s = v.symbols();
+          if (s && s.length) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function runOp(op) {
+    var A = currentM('a');
+    var B = currentM('b');
+    var b = currentM('bvec');
+    var kText = $('kInput').value;
+    var k = LA.parseCell(kText);
+    var symbol = hasParam(A) || hasParam(B);
+    var numericOnly = ['eigen', 'lu', 'qr', 'svd'];
+
+    if (symbol && numericOnly.indexOf(op) >= 0) {
+      throw new Error('特征值、LU、QR、SVD 需要对具体数字计算。含参数时先把参数代成数字，或者先点“|A| = 0 求参数”。');
+    }
+
+    clearResult();
+    var n = A.length, m = A[0] ? A[0].length : 0;
+
+    switch (op) {
+      case 'add':
+      case 'sub': {
+        var res = op === 'add' ? LA.add(A, B) : LA.sub(A, B);
+        rTitle(op === 'add' ? 'A + B' : 'A − B');
+        rSub(symbol ? '矩阵加法 · ' + n + '×' + m + '（含参数）' : '矩阵加法 · ' + n + '×' + m);
+        rMatrix('', res);
+        rNote('同型矩阵对应位置相加减。');
+        rSteps('计算过程', ['逐元素相加：C[i][j] = A[i][j] ' + (op === 'add' ? '+' : '−') + ' B[i][j]']);
+        break;
+      }
+      case 'mul': {
+        var res2 = LA.mul(A, B);
+        rTitle('A × B');
+        rSub('矩阵乘法 · ' + n + '×' + m + ' × ' + B.length + '×' + (B[0] ? B[0].length : 0));
+        rMatrix('', res2);
+        rNote('要求 A 的列数等于 B 的行数，结果行数跟 A 一致、列数跟 B 一致。');
+        break;
+      }
+      case 'transpose': {
+        rTitle('Aᵀ');
+        rSub('转置 · ' + m + '×' + n);
+        rMatrix('', LA.transpose(A));
+        rNote('把第 i 行写成第 i 列。');
+        break;
+      }
+      case 'scalar': {
+        rTitle(fmtValue(k) + ' · A');
+        rSub('数乘 · 矩阵每个元素都乘 ' + fmtValue(k));
+        rMatrix('', LA.scalarMul(A, k));
+        break;
+      }
+      case 'pow2': {
+        rTitle('A²');
+        rSub('矩阵平方 · ' + n + '×' + m);
+        rMatrix('', LA.mul(A, A));
+        break;
+      }
+      case 'det': {
+        var d = LA.det(A);
+        rTitle(symbol ? '|A|' : 'A 的行列式');
+        rSub('行列式 · ' + n + '×' + m + (symbol ? '（含参数）' : ''));
+        rScalar(fmtValue(d));
+        rNote('方阵才有行列式；|A| ≠ 0 时 A 可逆。');
+        break;
+      }
+      case 'inverse': {
+        var inv = LA.inverse(A);
+        rTitle('A⁻¹');
+        rSub('逆矩阵 · ' + n + '×' + m + (symbol ? '（含参数）' : ''));
+        rMatrix('', inv);
+        rNote('验算方法：把 A 和这个结果相乘，应该得到单位矩阵 I。');
+        break;
+      }
+      case 'rank': {
+        var r = LA.rank(A);
+        var rankVal = (r && typeof r === 'object' && 'rank' in r) ? r.rank : r;
+        rTitle('rank(A)');
+        rSub('秩 · ' + n + '×' + m + (symbol ? '（含参数）' : ''));
+        rScalar(fmtValue(rankVal));
+        if (r && r.cases && r.cases.length) {
+          r.cases.forEach(function (c) {
+            rNote('当 ' + c.text + ' 时，秩只有 ' + c.rank + '。');
+          });
+        } else {
+          rNote('秩等于行最简形里非零行的个数。');
+        }
+        break;
+      }
+      case 'trace': {
+        rTitle('tr(A)');
+        rSub('迹 · ' + n + '×' + m);
+        rScalar(fmtValue(LA.trace(A)));
+        rNote('主对角线元素之和。');
+        break;
+      }
+      case 'rref': {
+        if (symbol) {
+          var ech = LA.echelon(A);
+          var pend = ech.pending || [];
+          var isEch = pend.length > 0;
+          rTitle(isEch ? 'A 的行阶梯形' : 'A 的行最简形');
+          rSub('行变换 · ' + n + '×' + m + (isEch ? '（保留参数）' : '（含参数）'));
+          rMatrix('', ech.matrix || ech.m || ech.rows || ech.result);
+          rNote('这张矩阵对任何参数取值都成立：全程只用“交换、乘非零常数、加倍数”，没有除以带参数的主元。');
+          if (isEch) {
+            rNote('矩阵里保留着 ' + pend.map(function (p) {
+              return p.expr || p.value || '';
+            }).filter(Boolean).join('、') + ' 这样的主元表达式。它可能等于 0，所以再往下要分情况。');
+            var gen = LA.rref(A);
+            var gm = gen.matrix || gen.m || gen.rows || gen.result;
+            if (gm) {
+              rLabel('参数取一般值时，继续化成最简形');
+              rMatrix('', gm);
+            }
+          }
+          rSteps('行变换过程', ech.steps || []);
+        } else {
+          var rr = LA.rref(A);
+          rTitle('A 的行最简形');
+          rSub('行变换 · ' + n + '×' + m);
+          rMatrix('', rr.matrix || rr.m || rr.rows || rr.result);
+          rNote('行最简形：每个主元都是 1，且主元所在列的其他元素都是 0。');
+          rSteps('行变换过程', rr.steps || []);
+        }
+        break;
+      }
+      case 'solve': {
+        var sol = LA.solve(A, b);
+        rTitle('解 Ax = b');
+        rSub('线性方程组 · ' + n + ' 个方程 · ' + (A[0] ? A[0].length : 0) + ' 个未知数' + (symbol ? '（含参数）' : ''));
+        if (sol.status === 'unique') {
+          rNote('唯一解：秩 = 未知数个数。');
+          rLabel('x =');
+          rMatrix('', sol.solution.map(function (v) { return [v]; }));
+        } else if (sol.status === 'infinite') {
+          rNote('有无穷多解：秩小于未知数个数。');
+          if (sol.particular) {
+            rLabel('特解 =');
+            rMatrix('', sol.particular.map(function (v) { return [v]; }));
+          }
+        } else {
+          rNote('无解：系数矩阵的秩小于增广矩阵的秩。', true);
+        }
+        if (sol.cases && sol.cases.length) {
+          sol.cases.forEach(function (c) {
+            rNote(c.text || ('当 ' + c.param + ' = ' + c.value + ' 时：' + c.result));
+          });
+        }
+        rSteps('行变换过程', sol.steps || []);
+        break;
+      }
+      case 'augrref': {
+        var nAug = A[0] ? A[0].length : 0;
+        var augM = A.map(function (row, i) { return row.concat([b[i][0]]); });
+        var rr2 = LA.rref(augM);
+        var resM = rr2.matrix || rr2.m || rr2;
+        var zeroRows = 0, conflict = false;
+        for (var zi2 = 0; zi2 < resM.length; zi2++) {
+          var allZero = true;
+          for (var zj = 0; zj < nAug; zj++) { if (!isZeroVal(resM[zi2][zj])) { allZero = false; break; } }
+          if (allZero) {
+            zeroRows++;
+            if (!isZeroVal(resM[zi2][nAug])) conflict = true;
+          }
+        }
+        var rk = LA.rank(A);
+        rTitle('[A|b] 的行最简形');
+        rSub('增广矩阵 · ' + augM.length + '×' + (nAug + 1));
+        rLabel('');
+        rMatrix('', resM, nAug);
+        if (conflict) {
+          rNote('出现 0 = 非零数 的行，方程组无解。', true);
+        } else if (rk === nAug) {
+          rNote('秩 = 未知数个数 = ' + nAug + '，方程组有唯一解（最简形右列就是解）。');
+        } else {
+          rNote('秩 = ' + rk + ' < 未知数个数 ' + nAug + '，方程组有无穷多解，有 ' + (nAug - rk) + ' 个自由变量。');
+        }
+        rNote('竖线左边是系数，右边是常数项；竖线位置对应原来的未知数个数。');
+        rSteps('[A|b] 的行变换', rr2.steps || []);
+        break;
+      }
+      case 'nullspace': {
+        var ns = LA.nullspace(A);
+        var cols = ns.cols || (A[0] ? A[0].length : 0);
+        rTitle('Ax = 0 的解空间');
+        rSub('零空间 · ' + cols + ' 个未知数' + (ns.generic ? '（含参数）' : ''));
+        rNote('rank(A) = ' + ns.rank + '，未知数 ' + cols + ' 个，解空间维数 = ' + cols + ' − ' + ns.rank + ' = ' + ns.nullity + '。');
+        if (!ns.basis || !ns.basis.length) {
+          rNote('只有零解：x = 0 是唯一解，A 的列向量线性无关。');
+          var zero = [];
+          for (var zi = 0; zi < cols; zi++) zero.push([LA.parseCell('0')]);
+          rLabel('x =');
+          rMatrix('', zero);
+        } else {
+          rNote(ns.nullity === 1
+            ? '基础解系（1 个向量，所有解都是它的倍数）：'
+            : '基础解系（' + ns.nullity + ' 个向量，两两线性无关）：');
+          ns.basis.forEach(function (vec, i) {
+            rLabel('ξ' + sub(i + 1) + ' =');
+            rMatrix('', vec.map(function (v) { return [v]; }));
+          });
+          var names = [];
+          for (var ti = 0; ti < ns.basis.length; ti++) names.push('t' + sub(ti + 1) + 'ξ' + sub(ti + 1));
+          rNote('通解：x = ' + names.join(' + ') + '，其中 t 是任意实数。');
+          if (ns.freeCols && ns.freeCols.length) {
+            rNote('自由变量在第 ' + ns.freeCols.map(function (j) { return j + 1; }).join('、') + ' 列。');
+          }
+          if (ns.generic) {
+            rNote('按参数一般取值计算：消元时除过含参数的主元，假设它不为 0。参数取特殊值时秩会掉，解空间会变大。');
+          }
+        }
+        rSteps('A 的行变换', ns.steps || []);
+        break;
+      }
+      case 'param': {
+        var info = LA.singularInfo(A);
+        rTitle('解 |A| = 0');
+        rSub('求使 A 奇异的参数 · ' + n + '×' + m);
+        rLabel('|A| =');
+        rScalar(fmtValue(info.det));
+        if (info.factored) rNote('因式分解：' + info.factored);
+        if (info.params && info.params.length) {
+          rNote('令 |A| = 0，解得：' + info.params.map(function (p) {
+            return (p.param || 'a') + ' = ' + fmtValue(p.value);
+          }).join('、'));
+          rNote('在这些取值下 A 不可逆（奇异矩阵）；取其他值时 A 可逆。');
+        } else {
+          rNote('这个 |A| 没有随参数变化的零点（或者不该含参数）。', true);
+        }
+        break;
+      }
+      case 'eigen': {
+        var eg = LA.eigen(A);
+        rTitle('特征值 / 特征向量');
+        rSub('特征值 · ' + n + '×' + m);
+        var vals = eg.values || [];
+        var vecs = eg.vectors || [];
+        for (var i = 0; i < vals.length; i++) {
+          rLabel('λ' + sub(i + 1) + ' =');
+          rScalar(numText(vals[i]) + (state.decimal ? '' : ''));
+          if (vecs[i]) {
+            rMatrix('对应特征向量：', vecs[i].map(function (x) { return [x]; }));
+          }
+        }
+        break;
+      }
+      case 'lu': {
+        var lu = LA.lu(A);
+        rTitle('LU 分解');
+        rSub('A = P·L·U · ' + n + '×' + m);
+        rMatrix('P（置换矩阵）', lu.P);
+        rMatrix('L（单位下三角）', lu.L);
+        rMatrix('U（上三角）', lu.U);
+        break;
+      }
+      case 'qr': {
+        var qr = LA.qr(A);
+        var Q = Array.isArray(qr) ? qr[0] : qr.Q;
+        var R = Array.isArray(qr) ? qr[1] : qr.R;
+        rTitle('QR 分解');
+        rSub('A = Q·R · ' + n + '×' + m);
+        rMatrix('Q（列正交）', Q);
+        rMatrix('R（上三角）', R);
+        break;
+      }
+      case 'svd': {
+        var sv = LA.svd(A);
+        var S = sv.singular_values || sv.S || [];
+        rTitle('SVD 分解');
+        rSub('A = U·Σ·Vᵀ · ' + n + '×' + m);
+        rLabel('奇异值');
+        rScalar(S.map(function (x) { return numText(x); }).join('、'));
+        if (sv.U) rMatrix('U', sv.U);
+        if (sv.S) rMatrix('Σ', sv.S);
+        if (sv.Vt) rMatrix('Vᵀ', sv.Vt);
+        break;
+      }
+      default:
+        throw new Error('未知的运算：' + op);
+    }
+
+    if (state.decimal) {
+      applyDecimal();
+    }
+  }
+
+  var SUBS = ['₁','₂','₃','₄','₅','₆','₇','₈','₉'];
+  function sub(n) { return SUBS[n - 1] || ('_' + n); }
+
+  function applyDecimal() {
+    // 已按 decimal 渲染；保留钩子，切换小数时重算
+  }
+
+  function copyResult() {
+    var text = els.result.innerText.trim();
+    if (!text) { toast('还没有结果可以复制'); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        toast('已复制到剪贴板');
+      }, function () { toast('复制失败，长按选中文本试试'); });
+    } else {
+      toast('这个环境不支持直接复制，长按选中文本试试');
+    }
+  }
+
+  // ---------- 启动 ----------
+  function handleBack() {
+    if (!els.helpModal.hidden) {
+      els.helpModal.hidden = true;
+      return true;
+    }
+    return false;
+  }
+
+  function init() {
+    els.grid = $('grid');
+    els.result = $('result');
+    els.toast = $('toast');
+    els.quickInput = $('quickInput');
+    els.helpModal = $('helpModal');
+
+    state.a.cells = resizeCells([], 3, 3);
+    state.b.cells = resizeCells([], 3, 3);
+    state.bvec.cells = resizeCells([], 3, 1);
+
+    renderOps();
+    renderGrid();
+    emptyResult();
+
+    var tabs = document.querySelectorAll('.seg-btn');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].addEventListener('click', function (e) {
+        setTab(e.currentTarget.dataset.target);
+      });
+    }
+
+    $('fillBtn').addEventListener('click', fillFromQuick);
+    els.quickInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); fillFromQuick(); }
+    });
+
+    $('clearBtn').addEventListener('click', clearCurrent);
+    $('copyBtn').addEventListener('click', copyResult);
+
+    var steps = document.querySelectorAll('.step');
+    for (var s = 0; s < steps.length; s++) {
+      steps[s].addEventListener('click', function (e) {
+        stepSize(e.currentTarget.dataset.size, +e.currentTarget.dataset.delta);
+      });
+    }
+
+    $('decChk').addEventListener('change', function (e) {
+      state.decimal = e.target.checked;
+      if (state.lastOp) runWithFeedback(state.lastOp);
+    });
+
+    $('helpBtn').addEventListener('click', function () { els.helpModal.hidden = false; });
+    $('helpClose').addEventListener('click', function () { els.helpModal.hidden = true; });
+    els.helpModal.addEventListener('click', function (e) {
+      if (e.target === els.helpModal) els.helpModal.hidden = true;
+    });
+
+    window.App = window.App || {};
+    window.App.handleBack = handleBack;
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.spec
+build/
+dist/
+
+# 打包产物
+*.exe
+*.apk
+*.ap_
+*.dex
+*.keystore
+
+# 工具
+.dsh-ops-update-*.lock
+*.lock
+
+# 系统
+Thumbs.db
+.DS_Store
+
+# 编辑器
+.vscode/
+.idea/
