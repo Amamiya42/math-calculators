@@ -1259,6 +1259,33 @@ def evaluate(e: Expr, values: dict) -> float:
     return _ev(e, values)
 
 
+def evaluate_exact(e: Expr, values: dict):
+    """把变量按精确有理数代入并化简；能化成有理数就返回 Fraction，否则返回 None。
+
+    只做符号代入 + 化简，不碰浮点，所以 x^3 在 1/2 处会给出 1/8 而不是 0.125。
+    """
+    s = e
+    for name, v in values.items():
+        if isinstance(v, Expr):
+            rep = v
+        elif isinstance(v, Fraction):
+            rep = Num(v)
+        elif isinstance(v, int):
+            rep = Num(Fraction(v))
+        elif isinstance(v, float):
+            rep = Num(Fraction(v).limit_denominator(10 ** 12))
+        else:
+            rep = num(v)
+        s = subst_var(s, name, rep)
+    try:
+        s = simplify(s)
+    except Exception:
+        return None
+    if is_num(s):
+        return s.val
+    return None
+
+
 def _try_float(e):
     """对不含变量的表达式求浮点值，失败返回 None。"""
     try:
@@ -3637,6 +3664,7 @@ def _as_fraction_if_num(ex):
 
 
 def taylor(e: Expr, point_text: str, order: int, var: str = "x") -> dict:
+    """在给定点展开。系数尽量保留精确表达式（能化成有理数就给分数，含 π、e、√ 也照原样留着）。"""
     if not isinstance(order, int) or order < 0:
         raise CalcError("泰勒展开阶数必须是非负整数")
     pt, inf_sign = _parse_point(point_text)
@@ -3647,49 +3675,57 @@ def taylor(e: Expr, point_text: str, order: int, var: str = "x") -> dict:
             "text": "",
             "note": "泰勒展开点必须是有限数。",
         }
+
+    shift = Var(var) if is_zero(pt) else add(Var(var), mul(NEG_ONE, pt))
     coeffs = []
     cur = e
+    approx = False
     for k in range(order + 1):
         val = subst_var(cur, var, pt)
         c = _as_fraction_if_num(val)
-        if c is None:
-            fv = _try_float(val)
-            if fv is None:
+        if c is not None:
+            coeffs.append(Num(c / Fraction(math.factorial(k))))
+        else:
+            ce = simplify(val)
+            if _node_count(ce) > 400:
                 return {
                     "ok": False,
                     "result": None,
                     "text": "",
-                    "note": "无法在展开点求出第 " + str(k) + " 阶导数值。",
+                    "note": "第 " + str(k) + " 阶导数值展开后太复杂，放弃了（可以降阶或换个展开点试试）。",
                 }
-            c = Fraction(fv).limit_denominator(10 ** 6)
-        coeffs.append(c / Fraction(math.factorial(k)))
+            approx = True
+            coeffs.append(simplify(mul(ce, Num(Fraction(1, math.factorial(k))))))
         if k < order:
             cur = _diff(cur, var)
-    if is_zero(pt):
-        shift = Var(var)
-    else:
-        shift = add(Var(var), mul(NEG_ONE, pt))
+
     terms = []
-    parts = []
+    texts = []
     for k, c in enumerate(coeffs):
-        if c == 0:
+        if is_zero(c):
             continue
-        term = mul(Num(abs(c)), pw(shift, Num(k)))
-        terms.append(mul(Num(c), pw(shift, Num(k))))
-        s = pretty(term)
-        if not parts:
-            parts.append(("−" if c < 0 else "") + s)
-        else:
-            parts.append((" − " if c < 0 else " + ") + s)
-    text = "".join(parts) if parts else "0"
-    if parts:
-        text = text + " + …"
+        term = mul(c, pw(shift, Num(k)))
+        terms.append(term)
+        texts.append(pretty(term))
     result = add(*terms) if terms else ZERO
+    text = ""
+    for i, t in enumerate(texts):
+        neg = t.startswith("−") or t.startswith("-")
+        body = t[1:].lstrip() if neg else t
+        if i == 0:
+            text = ("−" if neg else "") + body
+        else:
+            text += (" − " if neg else " + ") + body
+    if text:
+        text += " + …"
+    note = "在 " + var + " = " + pretty(pt) + " 处展开到 " + str(order) + " 阶（省略余项）。"
+    if approx:
+        note = note + " 系数里有 π、e、根式这类无法化成有理数的值，所以按原样保留，没有换成小数。"
     return {
         "ok": True,
         "result": result,
         "text": text,
-        "note": "在 " + var + " = " + pretty(pt) + " 处展开到 " + str(order) + " 阶（省略余项）。",
+        "note": note,
     }
 
 

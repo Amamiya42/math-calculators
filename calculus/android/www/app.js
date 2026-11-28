@@ -9,7 +9,7 @@
       taylorPointInput, orderSelect, dirSelect, resultEl, plotEl, plotNoteEl,
       helpOverlay, helpBody, exprEcho;
 
-  var VERSION = "v1.0";
+  var VERSION = "v1.1";
   var state = { expr: "", v: "x", lastOp: null, lastText: "" };
 
   /* ---------------- 配色（auto / light / dark） ---------------- */
@@ -225,16 +225,27 @@
 
       if (op === "dval") {
         var pt = pointText(pointInput, "0");
-        var pv = CALC.evaluate(CALC.parse(pt, v), {});
+        var ptExpr = CALC.parse(pt, v);
+        var pv = CALC.evaluate(ptExpr, {});
         var d1 = CALC.derivative(e, v, 1);
         var val = evaluateAt(d1, v, pv);
+        var exactV = null;
+        try {
+          var rEx = CALC.evaluate_exact(d1, (function () { var o = {}; o[v] = ptExpr; return o; })());
+          if (rEx && rEx.ok) exactV = CALC.pretty({ t: "num", v: rEx.value });
+        } catch (ignored) { exactV = null; }
         resetResult();
         addTitle("在 " + v + " = " + pt + " 处的导数");
         addSub("先求导，再代入这个点");
         addMath(CALC.pretty(d1));
-        addKV("f'(" + pt + ") =", fmtNum(val));
+        if (exactV !== null) {
+          addKV("f'(" + pt + ") =", exactV);
+          if (exactV.indexOf("/") >= 0) addNote("小数形式约为 " + fmtNum(val) + "。");
+        } else {
+          addKV("f'(" + pt + ") ≈", fmtNum(val));
+        }
         addNote("导数值就是这个点的切线斜率，图像里金色切线就是它。");
-        recordPlain(["f'(" + pt + ") = " + fmtNum(val), CALC.pretty(d1)]);
+        recordPlain(["f'(" + pt + ") = " + (exactV !== null ? exactV : "≈ " + fmtNum(val)), CALC.pretty(d1)]);
         plot([{ e: e, color: "--plot-main" }, { e: d1, dash: true, color: "--plot-accent" }],
              "虚线是导函数，金色短线是 x₀ 处的切线", pv, val);
         setStatus("已计算：点导数");

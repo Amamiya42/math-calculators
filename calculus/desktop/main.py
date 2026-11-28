@@ -20,7 +20,7 @@ from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog,
 
 import calc_core as C
 
-APP_VERSION = "1.0"
+APP_VERSION = "1.1"
 
 # 两套配色：浅色保持原来的纸白，深色是新增的。
 THEME = {
@@ -1325,13 +1325,26 @@ class MainWindow(QWidget):
                 self._render_derivative(e, res, n, var)
             elif op == "dval":
                 point = self.ops.point_edit.text().strip() or "0"
+                point_expr = C.parse(point, var)
                 d = C.derivative(e, var, 1)
-                val = C.evaluate(d, {var: float(C.evaluate(C.parse(point, var), {}))})
+                val = C.evaluate(d, {var: float(C.evaluate(point_expr, {}))})
+                exact = None
+                try:
+                    exact = C.evaluate_exact(d, {var: point_expr})
+                except Exception:
+                    exact = None
+                fr = "f'(%s)" % point
                 self.result.begin("在 x = %s 处的导数值" % point,
                                   "先求导，再把 %s 代进去" % var)
-                self.result.add_math("%s = %s" % (C.derivative_latex_short(d, var) if hasattr(C, "derivative_latex_short") else "f'(%s)" % var,
-                                                  ("%.6f" % val).rstrip("0").rstrip(".")))
-                self.result.add_note("导数值就是那一点切线的斜率。")
+                if exact is not None:
+                    frac_txt = C.pretty(C.num(exact))
+                    self.result.add_math("%s = %s" % (fr, frac_txt))
+                    if exact.denominator != 1:
+                        self.result.add_caption(
+                            "小数形式约为 %s。" % (("%.6f" % float(exact)).rstrip("0").rstrip(".")))
+                else:
+                    self.result.add_math("%s ≈ %s" % (fr, ("%.6f" % val).rstrip("0").rstrip(".")))
+                self.result.add_note("导数值就是那一点切线的斜率；能写成有理数时就给精确分数。")
                 self.result.finish()
                 self._status("已计算：在 %s 处的导数值" % point)
                 self._plot_with(e, var)

@@ -18,7 +18,7 @@ GH_REPO、GITEE_REPO（默认 math-calculators）。
 
 两个 Release：
     linalg-v1.6     线代计算器：exe / apk / html
-    calculus-v1.0   微积分计算器：exe / apk / html
+    calculus-v1.1   微积分计算器：exe / apk / html
 安装包从 %USERPROFILE%\\Desktop\\release\\ 读，缺了会提示但不会中断其它上传。
 """
 import json
@@ -54,7 +54,7 @@ RELEASES = [
         ],
     },
     {
-        "tag": "calculus-v1.0",
+        "tag": "calculus-v1.1",
         "name": "微积分计算器 v1.0",
         "body": "求导、不定/定积分、反常积分（含敛散性判定）、极限、泰勒展开、"
                 "化简/展开/因式分解/数值求根、函数图像；LaTeX 输入；深色模式跟随系统。",

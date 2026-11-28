@@ -608,7 +608,7 @@ button { font-family: inherit; -webkit-tap-highlight-color: transparent; }
     <div id="plotNote" class="plot-note" hidden></div>
   </section>
 
-  <footer class="foot">离线计算 · 全部在本机完成 · <span id="verText">v1.0</span></footer>
+  <footer class="foot">离线计算 · 全部在本机完成 · <span id="verText">v1.1</span></footer>
 </div>
 
 <div class="overlay" id="helpOverlay" hidden>
@@ -4549,13 +4549,20 @@ window.onerror = function (m, src, line, col) {
         };
       }
       var coef;
-      if (isNum(at)) coef = fDiv(at.v, fact);
-      else coef = fDiv(fFromNumber(r.value), fact);
-      if (fIsZero(coef)) continue;
+      var coefExpr;
+      if (isNum(at)) {
+        coef = fDiv(at.v, fact);
+        if (fIsZero(coef)) continue;
+        coefExpr = exNum(coef);
+      } else {
+        // 系数是 π、e、√3 这类无法化成有理数的精确值，就按原样保留，不换成小数
+        coefExpr = simp(mul(at, exNum(fDiv(FONE, fact))));
+        if (isZeroE(coefExpr)) continue;
+      }
       // (x − p)^k
       var shift = sub(X_VAR, pExpr);
       var base = k === 0 ? null : (k === 1 ? shift : pow_(shift, exInt(k)));
-      var term = k === 0 ? exNum(coef) : mul(exNum(coef), base);
+      var term = k === 0 ? coefExpr : mul(coefExpr, base);
       terms.push(term);
       texts.push({ k: k, term: term });
     }
@@ -4693,6 +4700,23 @@ window.onerror = function (m, src, line, col) {
     return r.value;
   }
 
+  function evaluate_exact(e, values) {
+    var ex = asExpr(e);
+    var s = ex;
+    var k;
+    if (values && typeof values === 'object') {
+      for (k in values) {
+        if (!values.hasOwnProperty(k)) continue;
+        var raw = values[k];
+        var ve = (raw && typeof raw === 'object' && raw.t) ? raw : exNum(fFromNumber(Number(raw)));
+        s = subst(s, k, ve);
+      }
+    }
+    s = simp(s);
+    if (isNum(s)) return { ok: true, value: s.v };
+    return { ok: false };
+  }
+
   function sample(e, xmin, xmax, n, varName) {
     var ex = simp(asExpr(e));
     var v = (varName === undefined || varName === null || varName === '') ? 'x' : String(varName);
@@ -4818,6 +4842,7 @@ window.onerror = function (m, src, line, col) {
     limit: limit,
     taylor: taylor,
     evaluate: evaluate,
+    evaluate_exact: evaluate_exact,
     sample: sample,
     roots_numeric: roots_numeric,
     latex_of_value: latex_of_value
@@ -4841,7 +4866,7 @@ window.onerror = function (m, src, line, col) {
       taylorPointInput, orderSelect, dirSelect, resultEl, plotEl, plotNoteEl,
       helpOverlay, helpBody, exprEcho;
 
-  var VERSION = "v1.0";
+  var VERSION = "v1.1";
   var state = { expr: "", v: "x", lastOp: null, lastText: "" };
 
   /* ---------------- 配色（auto / light / dark） ---------------- */
@@ -5057,16 +5082,27 @@ window.onerror = function (m, src, line, col) {
 
       if (op === "dval") {
         var pt = pointText(pointInput, "0");
-        var pv = CALC.evaluate(CALC.parse(pt, v), {});
+        var ptExpr = CALC.parse(pt, v);
+        var pv = CALC.evaluate(ptExpr, {});
         var d1 = CALC.derivative(e, v, 1);
         var val = evaluateAt(d1, v, pv);
+        var exactV = null;
+        try {
+          var rEx = CALC.evaluate_exact(d1, (function () { var o = {}; o[v] = ptExpr; return o; })());
+          if (rEx && rEx.ok) exactV = CALC.pretty({ t: "num", v: rEx.value });
+        } catch (ignored) { exactV = null; }
         resetResult();
         addTitle("在 " + v + " = " + pt + " 处的导数");
         addSub("先求导，再代入这个点");
         addMath(CALC.pretty(d1));
-        addKV("f'(" + pt + ") =", fmtNum(val));
+        if (exactV !== null) {
+          addKV("f'(" + pt + ") =", exactV);
+          if (exactV.indexOf("/") >= 0) addNote("小数形式约为 " + fmtNum(val) + "。");
+        } else {
+          addKV("f'(" + pt + ") ≈", fmtNum(val));
+        }
         addNote("导数值就是这个点的切线斜率，图像里金色切线就是它。");
-        recordPlain(["f'(" + pt + ") = " + fmtNum(val), CALC.pretty(d1)]);
+        recordPlain(["f'(" + pt + ") = " + (exactV !== null ? exactV : "≈ " + fmtNum(val)), CALC.pretty(d1)]);
         plot([{ e: e, color: "--plot-main" }, { e: d1, dash: true, color: "--plot-accent" }],
              "虚线是导函数，金色短线是 x₀ 处的切线", pv, val);
         setStatus("已计算：点导数");

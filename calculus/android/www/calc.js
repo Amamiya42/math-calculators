@@ -3917,13 +3917,20 @@
         };
       }
       var coef;
-      if (isNum(at)) coef = fDiv(at.v, fact);
-      else coef = fDiv(fFromNumber(r.value), fact);
-      if (fIsZero(coef)) continue;
+      var coefExpr;
+      if (isNum(at)) {
+        coef = fDiv(at.v, fact);
+        if (fIsZero(coef)) continue;
+        coefExpr = exNum(coef);
+      } else {
+        // 系数是 π、e、√3 这类无法化成有理数的精确值，就按原样保留，不换成小数
+        coefExpr = simp(mul(at, exNum(fDiv(FONE, fact))));
+        if (isZeroE(coefExpr)) continue;
+      }
       // (x − p)^k
       var shift = sub(X_VAR, pExpr);
       var base = k === 0 ? null : (k === 1 ? shift : pow_(shift, exInt(k)));
-      var term = k === 0 ? exNum(coef) : mul(exNum(coef), base);
+      var term = k === 0 ? coefExpr : mul(coefExpr, base);
       terms.push(term);
       texts.push({ k: k, term: term });
     }
@@ -4061,6 +4068,23 @@
     return r.value;
   }
 
+  function evaluate_exact(e, values) {
+    var ex = asExpr(e);
+    var s = ex;
+    var k;
+    if (values && typeof values === 'object') {
+      for (k in values) {
+        if (!values.hasOwnProperty(k)) continue;
+        var raw = values[k];
+        var ve = (raw && typeof raw === 'object' && raw.t) ? raw : exNum(fFromNumber(Number(raw)));
+        s = subst(s, k, ve);
+      }
+    }
+    s = simp(s);
+    if (isNum(s)) return { ok: true, value: s.v };
+    return { ok: false };
+  }
+
   function sample(e, xmin, xmax, n, varName) {
     var ex = simp(asExpr(e));
     var v = (varName === undefined || varName === null || varName === '') ? 'x' : String(varName);
@@ -4186,6 +4210,7 @@
     limit: limit,
     taylor: taylor,
     evaluate: evaluate,
+    evaluate_exact: evaluate_exact,
     sample: sample,
     roots_numeric: roots_numeric,
     latex_of_value: latex_of_value
