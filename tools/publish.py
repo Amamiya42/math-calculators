@@ -83,7 +83,7 @@ def scrub(text):
 
 
 def run(args, check=True):
-    p = subprocess.run(args, cwd=ROOT, text=True,
+    p = subprocess.run(args, cwd=ROOT, text=True, encoding="utf-8", errors="replace",
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if check and p.returncode != 0:
         print(scrub(p.stdout.strip()[-800:]))
