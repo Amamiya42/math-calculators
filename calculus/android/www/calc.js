@@ -612,16 +612,7 @@
       case 'abs':
         return absF(simp(e.arg));
       case 'fn':
-        var argS = simp(e.arg);
-        if (e.name !== undefined && (e.name === 'sin' || e.name === 'cos' || e.name === 'tan' || e.name === 'cot')) {
-          var pm = piMultiple(argS);
-          if (pm !== null) {
-            var tr = trigExact(e.name, pm);
-            if (tr !== null) return tr;
-          }
-        }
-        if (e.name === 'ln' && isEConst(argS)) return NUM1;
-        return fnF(e.name, argS);
+        return fnF(e.name, simp(e.arg));
       case 'pow':
         return pow_(simp(e.base), simp(e.exp));
       case 'add':
@@ -3507,9 +3498,9 @@
             out.ok = true;
             out.exact = fromInternalVar(value, back0);
             out.numeric = num0.value;
-            out.value_text = pretty(out.exact);
+            out.value_text = latex(out.exact);
             if (hasIrrational(out.exact) && isFinite(num0.value)) {
-              out.value_text = pretty(out.exact) + ' ≈ ' + approxText(num0.value);
+              out.value_text = latex(out.exact) + ' \\approx ' + approxText(num0.value);
             }
             out.method = '牛顿-莱布尼茨公式（原函数代入上下限）';
             out.note = I.note || '';
@@ -3559,9 +3550,9 @@
         var t2 = tryEval(out.exact, {});
         if (t2.ok) out.numeric = t2.value;
       }
-      out.value_text = pretty(out.exact);
+      out.value_text = latex(out.exact);
       if (hasIrrational(out.exact) && out.numeric !== null && isFinite(out.numeric)) {
-        out.value_text = pretty(out.exact) + ' ≈ ' + approxText(out.numeric);
+        out.value_text = latex(out.exact) + ' \\approx ' + approxText(out.numeric);
       }
       out.method = '牛顿-莱布尼茨公式（广义积分：取端点极限）';
       out.note = (lo === -Infinity || hi === Infinity)
@@ -3926,20 +3917,13 @@
         };
       }
       var coef;
-      var coefExpr;
-      if (isNum(at)) {
-        coef = fDiv(at.v, fact);
-        if (fIsZero(coef)) continue;
-        coefExpr = exNum(coef);
-      } else {
-        // 系数是 π、e、√3 这类无法化成有理数的精确值，就按原样保留，不换成小数
-        coefExpr = simp(mul(at, exNum(fDiv(FONE, fact))));
-        if (isZeroE(coefExpr)) continue;
-      }
+      if (isNum(at)) coef = fDiv(at.v, fact);
+      else coef = fDiv(fFromNumber(r.value), fact);
+      if (fIsZero(coef)) continue;
       // (x − p)^k
       var shift = sub(X_VAR, pExpr);
       var base = k === 0 ? null : (k === 1 ? shift : pow_(shift, exInt(k)));
-      var term = k === 0 ? coefExpr : mul(coefExpr, base);
+      var term = k === 0 ? exNum(coef) : mul(exNum(coef), base);
       terms.push(term);
       texts.push({ k: k, term: term });
     }
@@ -4077,25 +4061,6 @@
     return r.value;
   }
 
-  function evaluate_exact(e, values) {
-    var ex = asExpr(e);
-    var s = ex;
-    var k;
-    if (values && typeof values === 'object') {
-      for (k in values) {
-        if (!values.hasOwnProperty(k)) continue;
-        var raw = values[k];
-        var ve = (raw && typeof raw === 'object' && raw.t) ? raw : exNum(fFromNumber(Number(raw)));
-        s = subst(s, k, ve);
-      }
-    }
-    s = simp(s);
-    // 只剩常数（表达式本身不含变量）就认为拿到了精确值，可能是 √3/2、cos(1/2)、e 这样的结构
-    if (collectVars(s).length > 0) return { ok: false };
-    if (isNum(s)) return { ok: true, value: s.v, expr: s, isNum: true };
-    return { ok: true, expr: s, isNum: false };
-  }
-
   function sample(e, xmin, xmax, n, varName) {
     var ex = simp(asExpr(e));
     var v = (varName === undefined || varName === null || varName === '') ? 'x' : String(varName);
@@ -4221,7 +4186,6 @@
     limit: limit,
     taylor: taylor,
     evaluate: evaluate,
-    evaluate_exact: evaluate_exact,
     sample: sample,
     roots_numeric: roots_numeric,
     latex_of_value: latex_of_value

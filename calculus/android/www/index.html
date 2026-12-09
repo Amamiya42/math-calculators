@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>微积分计算器</title>
+<link rel="stylesheet" href="katex/katex.min.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -147,7 +148,7 @@
     <div id="plotNote" class="plot-note" hidden></div>
   </section>
 
-  <footer class="foot">离线计算 · 全部在本机完成 · <span id="verText">v1.1</span></footer>
+  <footer class="foot">离线计算 · 全部在本机完成 · <span id="verText">v1.0</span></footer>
 </div>
 
 <div class="overlay" id="helpOverlay" hidden>
@@ -168,6 +169,7 @@ window.onerror = function (m, src, line, col) {
   return false;
 };
 </script>
+<script src="katex/katex.min.js"></script>
 <script src="calc.js"></script>
 <script src="app.js"></script>
 <script>

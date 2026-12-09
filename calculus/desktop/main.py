@@ -10,7 +10,7 @@ import sys
 from PyQt6.QtCore import QPointF, QRectF, QSettings, QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import (QAction, QBrush, QColor, QFont, QFontDatabase, QFontMetricsF, QPalette,
                          QIcon, QLinearGradient, QPainter, QPainterPath, QPen,
-                         QPolygonF)
+                         QPolygonF, QPixmap)
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog,
                              QFileDialog, QFrame, QGraphicsDropShadowEffect,
                              QGridLayout, QHBoxLayout, QLabel, QLineEdit,
@@ -150,6 +150,24 @@ def tc(color):
     except Exception:
         pass
     return color
+
+
+def _math_pixmap(text, size=21):
+    """把数学文本渲染成 QPixmap（matplotlib mathtext）；失败返回 None。"""
+    try:
+        import mathrender as MR
+    except Exception:
+        return None
+    latex = MR.unicode_to_latex(text)
+    if not latex:
+        return None
+    data = MR.png_for(latex, fontsize=size, dpi=96, color=INK)
+    if not data:
+        return None
+    pix = QPixmap()
+    if not pix.loadFromData(data, "PNG"):
+        return None
+    return pix
 
 
 def themed_html(html):
@@ -715,6 +733,16 @@ class ResultPanel(QWidget):
             self.sub.setText("")
 
     def add_math(self, text, size=21):
+        pix = _math_pixmap(text, size)
+        if pix is not None:
+            lab = QLabel()
+            lab.setObjectName("mathBig")
+            lab.setPixmap(pix)
+            lab.setToolTip(text)
+            lab.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            lab.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+            self.cl.addWidget(lab)
+            return lab
         lab = QLabel(text)
         lab.setObjectName("mathBig")
         lab.setFont(mkfont([MATH, SERIF], size))
@@ -763,6 +791,17 @@ class ResultPanel(QWidget):
             l.setObjectName("hint")
             l.setFont(mkfont([SANS], 10))
             h.addWidget(l, 0, Qt.AlignmentFlag.AlignBottom)
+        val = _math_pixmap(value_text, 22)
+        if val is not None:
+            vl = QLabel()
+            vl.setObjectName("mathBig")
+            vl.setPixmap(val)
+            vl.setToolTip(value_text)
+            vl.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            h.addWidget(vl, 0, Qt.AlignmentFlag.AlignBottom)
+            h.addStretch(1)
+            self.cl.addWidget(row)
+            return vl
         val = QLabel(value_text)
         val.setObjectName("mathBig")
         val.setFont(mkfont([MATH, SERIF], 22, QFont.Weight.DemiBold))

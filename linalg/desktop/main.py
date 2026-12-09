@@ -176,6 +176,24 @@ def set_color_tokens(name):
     WARN_SOFT = t["warn_soft"]
 
 
+def _math_pixmap(text, size=21):
+    """把数学文本渲染成 QPixmap（matplotlib mathtext）；失败返回 None。"""
+    try:
+        import mathrender as MR
+    except Exception:
+        return None
+    latex = MR.unicode_to_latex(text)
+    if not latex:
+        return None
+    data = MR.png_for(latex, fontsize=size, dpi=96, color=INK)
+    if not data:
+        return None
+    pix = QPixmap()
+    if not pix.loadFromData(data, "PNG"):
+        return None
+    return pix
+
+
 def themed_html(html):
     """HTML 里的硬编码颜色也按当前主题换一遍。"""
     try:
@@ -1388,6 +1406,18 @@ class ResultPanel(QFrame):
             l = QLabel(label)
             l.setObjectName("blockLabel")
             h.addWidget(l, 0, Qt.AlignmentFlag.AlignBottom)
+        pix = _math_pixmap(value_text, 26)
+        if pix is not None:
+            vl = QLabel()
+            vl.setObjectName("scalarValue")
+            vl.setPixmap(pix)
+            vl.setToolTip(value_text)
+            vl.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            h.addWidget(vl, 0, Qt.AlignmentFlag.AlignBottom)
+            h.addStretch(1)
+            self.cl.addWidget(row)
+            self._plain.append((label + " " if label else "") + value_text)
+            return vl
         val = QLabel(value_text)
         val.setObjectName("scalarValue")
         val.setFont(mkfont(SERIF_FAMILY, 26, QFont.Weight.DemiBold))
@@ -1396,6 +1426,7 @@ class ResultPanel(QFrame):
         h.addStretch(1)
         self.cl.addWidget(row)
         self._plain.append((label + " " if label else "") + value_text)
+        return val
 
     def add_note(self, text, warn=False):
         lab = QLabel(text)

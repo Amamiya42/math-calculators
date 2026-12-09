@@ -558,10 +558,41 @@
     els.result.appendChild(el);
   }
 
+  // Unicode 数学文本转 KaTeX 能认的 LaTeX：负号、上标、分式。
+  var SUP_LATEX = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5',
+    '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁺': '+', '⁻': '-', 'ⁿ': 'n', 'ⁱ': 'i' };
+
+  function mathToLatex(text) {
+    var s = String(text == null ? '' : text);
+    s = s.replace(/−/g, '-');
+    s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿⁱ]+/g, function (m) {
+      var out = '';
+      for (var i = 0; i < m.length; i++) out += SUP_LATEX[m[i]] !== undefined ? SUP_LATEX[m[i]] : m[i];
+      return '^{' + out + '}';
+    });
+    s = s.replace(/\((-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)\)/g, '\\frac{$1}{$2}');
+    if (/^-?\d+(?:\.\d+)?\/\d+(?:\.\d+)?$/.test(s)) {
+      s = s.replace(/^(-?)(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/, '\\frac{$1$2}{$3}');
+    }
+    return s;
+  }
+
   function rScalar(text) {
     var el = document.createElement('div');
     el.className = 'scalar';
-    el.textContent = text;
+    var raw = String(text == null ? '' : text);
+    // 含中文或明显不是数学内容的保持原样；其余交给 KaTeX 排成公式。
+    if (window.katex && typeof katex.renderToString === 'function' && raw && !/[\u4e00-\u9fff]/.test(raw)) {
+      try {
+        el.innerHTML = katex.renderToString(mathToLatex(raw), {
+          throwOnError: false, displayMode: false, strict: false, trust: false
+        });
+      } catch (e) {
+        el.textContent = raw;
+      }
+    } else {
+      el.textContent = raw;
+    }
     els.result.appendChild(el);
   }
 
@@ -868,15 +899,16 @@
         break;
       }
       case 'param': {
-        var info = LA.singularInfo(A);
+        var info = LA.findParam(A);
         rTitle('解 |A| = 0');
         rSub('求使 A 奇异的参数 · ' + n + '×' + m);
         rLabel('|A| =');
         rScalar(fmtValue(info.det));
-        if (info.factored) rNote('因式分解：' + info.factored);
-        if (info.params && info.params.length) {
-          rNote('令 |A| = 0，解得：' + info.params.map(function (p) {
-            return (p.param || 'a') + ' = ' + fmtValue(p.value);
+        if (info.factoredText) rNote('因式分解：' + info.factoredText);
+        var paramName = (info.params && info.params.length === 1) ? info.params[0] : 'a';
+        if (info.values && info.values.length) {
+          rNote('令 |A| = 0，解得：' + info.values.map(function (v) {
+            return paramName + ' = ' + fmtValue(v);
           }).join('、'));
           rNote('在这些取值下 A 不可逆（奇异矩阵）；取其他值时 A 可逆。');
         } else {

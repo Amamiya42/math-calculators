@@ -9,7 +9,7 @@
       taylorPointInput, orderSelect, dirSelect, resultEl, plotEl, plotNoteEl,
       helpOverlay, helpBody, exprEcho;
 
-  var VERSION = "v1.1";
+  var VERSION = "v1.0";
   var state = { expr: "", v: "x", lastOp: null, lastText: "" };
 
   /* ---------------- 配色（auto / light / dark） ---------------- */
@@ -95,7 +95,13 @@
 
   // 把 pretty 文本里的 ^n / ^{...} 转成上标，便于阅读
   function mathHTML(text) {
-    var s = esc(text);
+    var s = String(text === null || text === undefined ? "" : text);
+    if (window.katex && typeof katex.renderToString === "function") {
+      try {
+        return katex.renderToString(s, { throwOnError: false, displayMode: false, strict: false, trust: false });
+      } catch (e) { /* 兜底：KaTeX 失败时退回旧的上标替换 */ }
+    }
+    s = esc(s);
     s = s.replace(/\^\{([^}]*)\}/g, "<sup>$1</sup>");
     s = s.replace(/\^([0-9a-zA-Z\u0370-\u03ff]+)/g, "<sup>$1</sup>");
     return s;
@@ -214,7 +220,7 @@
         resetResult();
         addTitle(order + " 阶导数");
         addSub("d" + (order === 1 ? "" : "^" + order) + "/d" + v + (order === 1 ? "" : "^" + order) + " · 对 " + v + " 求导");
-        addMath(CALC.pretty(d), true);
+        addMath(CALC.latex(d), true);
         addNote("求导是按公式逐项来的，结果是精确表达式（能约分就约分）。");
         recordPlain([order + " 阶导数", CALC.pretty(d)]);
         plot([{ e: e, dash: false, color: "--plot-main" }, { e: d, dash: true, color: "--plot-accent" }],
@@ -225,33 +231,16 @@
 
       if (op === "dval") {
         var pt = pointText(pointInput, "0");
-        var ptExpr = CALC.parse(pt, v);
-        var pv = CALC.evaluate(ptExpr, {});
+        var pv = CALC.evaluate(CALC.parse(pt, v), {});
         var d1 = CALC.derivative(e, v, 1);
         var val = evaluateAt(d1, v, pv);
-        var exactV = null;
-        var exactIsNum = false;
-        try {
-          var rEx = CALC.evaluate_exact(d1, (function () { var o = {}; o[v] = ptExpr; return o; })());
-          if (rEx && rEx.ok) {
-            exactV = CALC.pretty(rEx.expr);
-            exactIsNum = !!rEx.isNum;
-          }
-        } catch (ignored) { exactV = null; }
         resetResult();
-        var ptTxt = CALC.pretty(ptExpr);
-        addTitle("在 " + v + " = " + ptTxt + " 处的导数");
+        addTitle("在 " + v + " = " + pt + " 处的导数");
         addSub("先求导，再代入这个点");
-        addMath(CALC.pretty(d1));
-        if (exactV !== null) {
-          addKV("f'(" + ptTxt + ") =", exactV);
-          var needDec = !exactIsNum || exactV.indexOf("/") >= 0;
-          if (needDec) addNote("小数形式约为 " + fmtNum(val) + "。");
-        } else {
-          addKV("f'(" + ptTxt + ") ≈", fmtNum(val));
-        }
+        addMath(CALC.latex(d1));
+        addKV("f'(" + pt + ") =", fmtNum(val));
         addNote("导数值就是这个点的切线斜率，图像里金色切线就是它。");
-        recordPlain(["f'(" + ptTxt + ") = " + (exactV !== null ? exactV : "≈ " + fmtNum(val)), CALC.pretty(d1)]);
+        recordPlain(["f'(" + pt + ") = " + fmtNum(val), CALC.pretty(d1)]);
         plot([{ e: e, color: "--plot-main" }, { e: d1, dash: true, color: "--plot-accent" }],
              "虚线是导函数，金色短线是 x₀ 处的切线", pv, val);
         setStatus("已计算：点导数");
@@ -269,7 +258,7 @@
           setStatus("积分失败");
           return;
         }
-        addMath(CALC.pretty(r.result) + " + C", true);
+        addMath(CALC.latex(r.result) + " + C", true);
         if (r.method) addNote("方法：" + esc(methodText(r.method)) + "。");
         if (r.note) addNote(esc(r.note));
         recordPlain(["∫ " + CALC.pretty(e) + " d" + v + " = " + CALC.pretty(r.result) + " + C"]);
@@ -336,7 +325,7 @@
           setStatus("展开失败");
           return;
         }
-        addMath(CALC.pretty(ts.result), true);
+        addMath(CALC.latex(ts.result), true);
         if (ts.text) addNote(esc(ts.text));
         recordPlain([CALC.pretty(ts.result)]);
         setStatus("已计算：泰勒展开");
@@ -349,7 +338,7 @@
         resetResult();
         addTitle(op === "simplify" ? "化简" : op === "expand" ? "展开" : "因式分解");
         addSub("原式：" + CALC.pretty(e));
-        addMath(CALC.pretty(out), true);
+        addMath(CALC.latex(out), true);
         recordPlain([CALC.pretty(out)]);
         setStatus("已计算：" + (op === "simplify" ? "化简" : op === "expand" ? "展开" : "因式分解"));
         return;
@@ -363,8 +352,12 @@
         if (!rs.length) {
           addNote("这个区间里没找到零点，可以把范围放大再试，或者先化简看看。");
         } else {
-          var list = rs.map(function (x, i) { return "x" + ["₁", "₂", "₃", "₄", "₅", "₆", "₇", "₈"][i] + " ≈ " + fmtNum(x); }).join("\n");
-          addMath(list, true);
+          rs.forEach(function (x, i) {
+            var el = document.createElement("div");
+            el.className = "math big";
+            el.innerHTML = mathHTML("x_{" + (i + 1) + "} \\approx " + fmtNum(x));
+            resultEl.appendChild(el);
+          });
           addNote("数值解保留 9 位有效数字，交给题目时按需要取整。");
         }
         recordPlain([rs.map(fmtNum).join(", ")]);
@@ -385,7 +378,7 @@
     if (typeof v === "string") return v;
     if (typeof v === "number") return String(v);
     try {
-      if (window.CALC && CALC.pretty) return CALC.pretty(v);
+      if (window.CALC && CALC.latex) return CALC.latex(v);
     } catch (e) {}
     if (v.text) return String(v.text);
     return String(v);
